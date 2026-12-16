@@ -8,11 +8,11 @@ export type CurrentWeather = {
   wind_speed: number;
   rain_probability: number;
   clouds: number;
-  visibility: number;
-  uv_index: number;
+  visibility: number | null;
+  uv_index: number | null;
   sunrise: string;
   sunset: string;
-  aqi: number;
+  aqi: number | null;
   condition: string;
   icon?: string;
 };

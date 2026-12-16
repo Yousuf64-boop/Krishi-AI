@@ -1,69 +1,12 @@
-/// <reference types="vite/client" />
-import axios, { type AxiosInstance, type AxiosResponse, type AxiosError } from "axios";
-
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
-export const isApiConfigured = Boolean(API_BASE_URL);
-
-export const api: AxiosInstance = axios.create({
-  baseURL: API_BASE_URL || "/",
-  timeout: 20000,
-  headers: { "Content-Type": "application/json" },
+import axios from "axios";
+import { useLocationStore } from "@/stores/location-store";
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api/v1";
+export const isApiConfigured = true;
+export const api = axios.create({baseURL: API_BASE_URL, timeout: 25000, withCredentials: true, xsrfCookieName: "csrftoken", xsrfHeaderName: "X-CSRFToken"});
+api.interceptors.response.use(r => r, e => {
+  const status = e.response?.status;
+  if (status === 401 && window.localStorage.getItem("krishiai-user")) {window.localStorage.removeItem("krishiai-user");useLocationStore.setState({current:null,recents:[],favorites:[]});}
+  return Promise.reject(new Error(e.response?.data?.error || e.response?.data?.detail || (status === 403 ? "Access denied or session expired. Reload and sign in again." : status === 401 ? "Sign in required." : status === 429 ? "Too many requests. Please retry shortly." : e.response ? `Request failed (${status})` : "Cannot reach the server.")));
 });
-
-// Attach auth token to every request
-api.interceptors.request.use((config) => {
-  if (typeof window !== "undefined") {
-    const token = window.localStorage.getItem("krishiai-token");
-    if (token) {
-      config.headers.set?.("Authorization", `Bearer ${token}`);
-    }
-  }
-  return config;
-});
-
-// Global error normalisation — convert Django error responses to friendly messages
-api.interceptors.response.use(
-  (response: AxiosResponse) => response,
-  (error: AxiosError<{ error?: string; detail?: string }>) => {
-    if (!error.response) {
-      // Network error / timeout
-      return Promise.reject(
-        new Error("Cannot reach the server. Check your connection or VITE_API_BASE_URL.")
-      );
-    }
-    const status = error.response.status;
-    const serverMsg =
-      error.response.data?.error ||
-      error.response.data?.detail ||
-      error.message;
-
-    if (status === 401) {
-      // Clear stale token
-      if (typeof window !== "undefined") {
-        window.localStorage.removeItem("krishiai-token");
-        window.localStorage.removeItem("krishiai-user");
-      }
-      return Promise.reject(new Error("Session expired. Please log in again."));
-    }
-    if (status === 429) {
-      return Promise.reject(new Error("Too many requests. Please wait a moment."));
-    }
-    if (status === 503) {
-      return Promise.reject(
-        new Error("Backend model is not ready. Run train_model.py first.")
-      );
-    }
-    return Promise.reject(new Error(serverMsg || `Request failed (${status})`));
-  }
-);
-
-export class ApiNotConfiguredError extends Error {
-  constructor() {
-    super("Backend not configured. Set VITE_API_BASE_URL in your .env file to enable live data.");
-    this.name = "ApiNotConfiguredError";
-  }
-}
-
-export const ensureConfigured = () => {
-  if (!isApiConfigured) throw new ApiNotConfiguredError();
-};
+export class ApiNotConfiguredError extends Error {}
+export const ensureConfigured = () => {};

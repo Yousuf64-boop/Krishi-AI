@@ -1,4 +1,4 @@
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Rectangle, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import { useEffect } from "react";
 import { useLocationStore } from "@/stores/location-store";
@@ -42,7 +42,7 @@ function ClickHandler() {
   return null;
 }
 
-export function FieldMap() {
+export function FieldMap({bounds}: {bounds?: [number,number,number,number]} = {}) {
   const current = useLocationStore((s) => s.current);
   const center: [number, number] = current ? [current.lat, current.lon] : [22.5726, 88.3639]; // Kolkata
 
@@ -59,6 +59,7 @@ export function FieldMap() {
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <ClickHandler />
+      {bounds && <Rectangle bounds={[[bounds[1],bounds[0]],[bounds[3],bounds[2]]]} pathOptions={{color:"#278455",fillOpacity:0.15}}/>}
       {current && (
         <>
           <Marker position={[current.lat, current.lon]} icon={icon} />

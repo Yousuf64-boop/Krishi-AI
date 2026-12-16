@@ -17,22 +17,8 @@ const QUICK_QUESTIONS = [
 ];
 
 async function queryBackendAssistant(question: string, signal: AbortSignal): Promise<string> {
-  // Try to hit the backend /predict-live or use a chat endpoint if you add one.
-  // For now, we send the question to the health endpoint as a connectivity check
-  // and return a contextual stub. Replace this with your actual AI chat endpoint.
-  try {
-    const { data } = await api.get("/health", { signal });
-    const crops: string[] = (data as { crops?: string[] }).crops ?? [];
-    const cropList = crops.slice(0, 6).join(", ");
-    return (
-      `I'm KrishiBot, connected to KrishiAI backend! ` +
-      `I can recommend from ${crops.length} crops including ${cropList}. ` +
-      `For a personalized recommendation, head to the Crop Recommendation panel and fill in your soil details. ` +
-      `\n\nYour question: "${question}"\n\nConnect a dedicated AI chat endpoint (e.g., OpenAI or Gemini) to get live conversational answers.`
-    );
-  } catch {
-    throw new Error("Could not reach the backend.");
-  }
+  const {data}=await api.post<{answer:string}>("/assistant",{question},{signal});
+  return data.answer;
 }
 
 function AssistantPanel() {
@@ -40,7 +26,7 @@ function AssistantPanel() {
     {
       role: "bot",
       text: isApiConfigured
-        ? "Namaste! I'm KrishiBot. Ask me about crops, weather, soil, or markets. I'm connected to the backend and ready to help!"
+        ? "Namaste! I'm KrishiBot. I provide rule-based guidance on crops, weather, soil and markets; not a generative AI or an expert diagnosis."
         : "Namaste! I'm KrishiBot running in demo mode. Set VITE_API_BASE_URL to enable live AI answers.",
     },
   ]);

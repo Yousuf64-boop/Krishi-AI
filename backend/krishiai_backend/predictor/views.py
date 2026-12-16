@@ -9,6 +9,7 @@ The legacy /predict and /health paths are kept for backwards-compat.
 
 import json
 import logging
+import math
 import pickle
 import time
 import uuid
@@ -226,6 +227,9 @@ def predict_live(request):
     """POST /predict-live — provide lat, lon, N, P, K; backend auto-fetches the rest."""
     if request.method == "OPTIONS":
         return JsonResponse({})
+    if not getattr(settings, "ENABLE_LEGACY_LIVE_PREDICTION", False):
+        return _error(503, "Legacy live inference disabled: forecast rainfall is not equivalent to model training rainfall. Use manual measured inputs.")
+
 
     if getattr(request, "limited", False):
         return _error(429, "Too many requests.")
@@ -372,12 +376,12 @@ def _enrich_crop_result(crop_name: str, confidence: float) -> dict:
         "growing_duration": rules.get("growing_duration", "90-150 days"),
         "profitability": rules.get("profitability", 6),
         "best_sowing_month": rules.get("best_sowing_month", "June-July"),
-        "fertilizer": rules.get("fertilizer", "NPK 20-20-0 as base dose"),
+        "fertilizer": "Use a measured soil test and local agronomist guidance.",
     }
 
 
-@csrf_exempt
 @require_http_methods(["POST", "OPTIONS"])
+@ratelimit(key="user_or_ip", rate=PREDICT_RATE, method="POST", block=False)
 def crops_recommend_view(request):
     """
     POST /crops/recommend
@@ -397,6 +401,9 @@ def crops_recommend_view(request):
 
     if not isinstance(body, dict):
         return _error(400, "Request body must be a JSON object.")
+
+    if getattr(request, "limited", False):
+        return _error(429, "Too many predictions.")
 
     # Frontend sends: nitrogen, phosphorus, potassium, ph (lowercase)
     # Model expects: N, P, K, pH, temperature, rainfall, humidity
@@ -443,6 +450,9 @@ def crops_recommend_view(request):
         if float(conf) > 0.005
     ]
 
+    if request.user.is_authenticated:
+        from .models import Recommendation
+        Recommendation.objects.create(owner=request.user, inputs=raw, results=results, model_version=model_metadata.get("trained_at_utc", "unknown"))
     return JsonResponse(results, safe=False)
 
 
@@ -520,7 +530,7 @@ def weather_view(request):
             "condition": "Partly cloudy",
         })
 
-    return JsonResponse({"current": current, "hourly": hourly, "daily": daily})
+    return JsonResponse({"current": current, "hourly": hourly, "daily": daily, "source": "mixed simulated forecast and provider/fallback current values"})
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -539,8 +549,9 @@ def soil_view(request):
     try:
         lat = float(request.GET.get("lat", ""))
         lon = float(request.GET.get("lon", ""))
+        if not (math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180): raise ValueError()
     except (TypeError, ValueError):
-        return _error(400, "lat and lon are required numbers.")
+        return _error(400, "Valid latitude and longitude are required.")
 
     try:
         raw = get_soil_data(lat, lon)
@@ -604,133 +615,15 @@ def soil_view(request):
         "moisture": moisture,
         "organic_carbon": organic_carbon,
         "health_score": health_score,
-        "suggestions": suggestions,
-        "suitable_crops": suitable,
+        "suggestions": ["Simulated nutrient values: obtain a laboratory soil test before treatment."],
+        "suitable_crops": [],
+        "source": "simulated nutrients; pH may be SoilGrids or fallback",
     })
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # /satellite
 # ─────────────────────────────────────────────────────────────────────────────
-
-@require_http_methods(["GET", "OPTIONS"])
-def satellite_view(request):
-    """
-    GET /satellite?lat=<float>&lon=<float>
-    Returns SatelliteData matching the frontend type.
-    """
-    if request.method == "OPTIONS":
-        return JsonResponse({})
-
-    try:
-        lat = float(request.GET.get("lat", ""))
-        lon = float(request.GET.get("lon", ""))
-    except (TypeError, ValueError):
-        return _error(400, "lat and lon are required numbers.")
-
-    try:
-        raw = get_satellite_data(lat, lon)
-    except Exception as exc:
-        logger.exception("Satellite fetch failed")
-        return _error(502, f"Satellite service error: {exc}")
-
-    ndvi = _safe_float(raw.get("ndvi"), 0.58)
-    # Derive other indices from NDVI
-    vegetation_index = round(ndvi * 0.9 + 0.05, 2)
-    crop_stress = max(0, min(100, int((1 - ndvi) * 80)))
-    field_health = max(0, min(100, int(ndvi * 100 + 10)))
-
-    return JsonResponse({
-        "ndvi": ndvi,
-        "vegetation_index": vegetation_index,
-        "crop_stress": crop_stress,
-        "field_health": field_health,
-        "heatmap_url": None,
-    })
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# /disease/predict
-# ─────────────────────────────────────────────────────────────────────────────
-
-@csrf_exempt
-@require_http_methods(["POST", "OPTIONS"])
-def disease_predict_view(request):
-    """
-    POST /disease/predict  (multipart/form-data with 'image' file)
-    Returns DiseaseResult matching the frontend type.
-
-    NOTE: This is a stub implementation. Replace the body of _run_disease_model
-    with your actual image classification model.
-    """
-    if request.method == "OPTIONS":
-        return JsonResponse({})
-
-    image = request.FILES.get("image")
-    if not image:
-        return _error(400, "No image file provided. Send a multipart/form-data request with field 'image'.")
-
-    allowed_types = {"image/jpeg", "image/png", "image/webp", "image/gif"}
-    if image.content_type not in allowed_types:
-        return _error(400, f"Unsupported image type: {image.content_type}. Use JPEG or PNG.")
-
-    if image.size > 10 * 1024 * 1024:  # 10 MB limit
-        return _error(400, "Image too large. Maximum size is 10 MB.")
-
-    # ── Stub model — replace this block with real inference ──────────────────
-    # Example: load a TF/PyTorch model and run inference on image.read()
-    # For now we return a plausible mock response so the frontend renders.
-    import hashlib
-    image_hash = hashlib.md5(image.read(4096)).hexdigest()
-    _diseases = [
-        {
-            "disease": "Healthy",
-            "confidence": 92,
-            "treatment": "No treatment needed. Continue regular monitoring.",
-            "prevention": [
-                "Maintain proper plant spacing for airflow.",
-                "Avoid overhead irrigation to reduce leaf wetness.",
-                "Rotate crops annually.",
-            ],
-        },
-        {
-            "disease": "Leaf Blight",
-            "confidence": 87,
-            "treatment": "Apply Mancozeb 75% WP @ 2g/L water. Repeat after 10 days if symptoms persist.",
-            "prevention": [
-                "Use certified disease-free seeds.",
-                "Avoid waterlogging in the field.",
-                "Apply potassium to strengthen cell walls.",
-                "Remove and destroy infected leaves promptly.",
-            ],
-        },
-        {
-            "disease": "Powdery Mildew",
-            "confidence": 83,
-            "treatment": "Spray Sulfur 80% WP @ 3g/L or Hexaconazole 5% EC @ 2mL/L water.",
-            "prevention": [
-                "Ensure adequate spacing and ventilation.",
-                "Avoid excessive nitrogen application.",
-                "Water at the base of the plant, not on leaves.",
-            ],
-        },
-        {
-            "disease": "Rust",
-            "confidence": 79,
-            "treatment": "Apply Propiconazole 25% EC @ 1mL/L or Tebuconazole @ 1g/L. Repeat in 14 days.",
-            "prevention": [
-                "Plant rust-resistant varieties.",
-                "Scout regularly for early signs.",
-                "Avoid dense canopy conditions.",
-            ],
-        },
-    ]
-    idx = int(image_hash[:4], 16) % len(_diseases)
-    result = _diseases[idx]
-    # ── End stub ─────────────────────────────────────────────────────────────
-
-    return JsonResponse(result)
-
 
 # ─────────────────────────────────────────────────────────────────────────────
 # /market/prices
@@ -795,123 +688,47 @@ def market_prices_view(request):
 # ─────────────────────────────────────────────────────────────────────────────
 
 @require_http_methods(["GET", "OPTIONS"])
+@ratelimit(key="ip", rate="30/m", method="GET", block=False)
 def location_reverse_view(request):
     """GET /location/reverse?lat=<float>&lon=<float>"""
+    if getattr(request, "limited", False): return _error(429, "Too many location requests.")
     if request.method == "OPTIONS":
         return JsonResponse({})
 
     try:
         lat = float(request.GET.get("lat", ""))
         lon = float(request.GET.get("lon", ""))
+        if not (math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180): raise ValueError()
     except (TypeError, ValueError):
-        return _error(400, "lat and lon are required numbers.")
+        return _error(400, "Valid latitude and longitude are required.")
 
     try:
         result = reverse_geocode(lat, lon)
         return JsonResponse(result)
     except Exception as exc:
         logger.exception("Reverse geocode failed")
-        return _error(502, f"Reverse geocode failed: {exc}")
+        return _error(502, "Reverse geocoding provider unavailable.")
 
 
 @require_http_methods(["GET", "OPTIONS"])
+@ratelimit(key="ip", rate="30/m", method="GET", block=False)
 def location_search_view(request):
     """GET /location/search?q=<str>"""
+    if getattr(request, "limited", False): return _error(429, "Too many location requests.")
     if request.method == "OPTIONS":
         return JsonResponse({})
 
     query = request.GET.get("q", "").strip()
-    if not query:
-        return _error(400, "q query parameter is required.")
+    if not 1 <= len(query) <= 150:
+        return _error(400, "Enter a location query of 1–150 characters.")
 
     try:
         results = search_locations(query)
         return JsonResponse(results, safe=False)
     except Exception as exc:
         logger.exception("Location search failed")
-        return _error(502, f"Location search failed: {exc}")
+        return _error(502, "Location search provider unavailable.")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# /auth/login  and  /auth/register  (stubs)
-# ─────────────────────────────────────────────────────────────────────────────
-
-@csrf_exempt
-@require_http_methods(["POST", "OPTIONS"])
-def auth_login_view(request):
-    """
-    POST /auth/login  { email, password }
-    Returns { token, user }
-
-    NOTE: This is a stub. Replace with real JWT/session auth.
-    """
-    if request.method == "OPTIONS":
-        return JsonResponse({})
-
-    try:
-        body = json.loads(request.body)
-    except (json.JSONDecodeError, ValueError):
-        return _error(400, "Invalid JSON body.")
-
-    email = body.get("email", "")
-    password = body.get("password", "")
-
-    if not email or not password:
-        return _error(400, "email and password are required.")
-
-    if len(password) < 6:
-        return _error(400, "Invalid credentials.")
-
-    # Stub — in production, verify against your user database
-    token = str(uuid.uuid4()).replace("-", "")
-    user_id = str(uuid.uuid5(uuid.NAMESPACE_URL, email))
-
-    return JsonResponse({
-        "token": token,
-        "user": {
-            "id": user_id,
-            "name": email.split("@")[0].capitalize(),
-            "email": email,
-        },
-    })
-
-
-@csrf_exempt
-@require_http_methods(["POST", "OPTIONS"])
-def auth_register_view(request):
-    """
-    POST /auth/register  { name, phone, email, password }
-    Returns { token, user }
-
-    NOTE: This is a stub. Replace with real user creation + OTP flow.
-    """
-    if request.method == "OPTIONS":
-        return JsonResponse({})
-
-    try:
-        body = json.loads(request.body)
-    except (json.JSONDecodeError, ValueError):
-        return _error(400, "Invalid JSON body.")
-
-    for field in ["name", "email", "password"]:
-        if not body.get(field):
-            return _error(400, f"'{field}' is required.")
-
-    email = body["email"]
-    name = body["name"]
-    password = body["password"]
-
-    if len(password) < 6:
-        return _error(400, "Password must be at least 6 characters.")
-
-    token = str(uuid.uuid4()).replace("-", "")
-    user_id = str(uuid.uuid5(uuid.NAMESPACE_URL, email))
-
-    return JsonResponse({
-        "token": token,
-        "user": {
-            "id": user_id,
-            "name": name,
-            "email": email,
-        },
-    })
+# Authentication implemented in workspace.py.

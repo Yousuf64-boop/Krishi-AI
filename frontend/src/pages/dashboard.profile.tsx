@@ -1,94 +1,18 @@
-import { useTranslation } from "react-i18next";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useLocationStore } from "@/stores/location-store";
+import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader, PanelCard } from "@/components/dashboard/primitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { api } from "@/services/api";
 import { authService } from "@/services/auth";
+import { useLocationStore } from "@/stores/location-store";
 import { toast } from "sonner";
-
-function ProfilePanel() {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const current = useLocationStore((s) => s.current);
-  const user = authService.getUser();
-
-  const handleSignOut = () => {
-    authService.logout();
-    toast.success("Signed out successfully.");
-    void navigate("/");
-  };
-
-  const displayName = user?.name ?? "Krishi Farmer";
-  const displayEmail = user?.email ?? "farmer@krishiai.app";
-  const initial = displayName.charAt(0).toUpperCase();
-
-  return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <PageHeader title={t("dashboard.profile")} />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <PanelCard className="lg:col-span-1">
-          <div className="flex flex-col items-center text-center">
-            <div className="grid h-24 w-24 place-items-center rounded-full gradient-primary text-3xl font-bold text-primary-foreground shadow-glow">
-              {initial}
-            </div>
-            <h3 className="mt-3 font-display text-lg font-bold">{displayName}</h3>
-            <p className="text-sm text-muted-foreground">{displayEmail}</p>
-            {current?.label && (
-              <p className="mt-1 text-xs text-muted-foreground">{current.label}</p>
-            )}
-            <Button
-              variant="outline"
-              className="mt-4 w-full rounded-full"
-              onClick={handleSignOut}
-            >
-              Sign out
-            </Button>
-          </div>
-        </PanelCard>
-
-        <PanelCard title="Profile details" className="lg:col-span-2">
-          <form
-            className="grid gap-3 sm:grid-cols-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              toast.success("Profile saved (demo).");
-            }}
-          >
-            <Field label={t("auth.name")} defaultValue={displayName} />
-            <Field label={t("auth.phone")} defaultValue="+91 99999 00000" />
-            <Field label={t("auth.email")} defaultValue={displayEmail} type="email" />
-            <Field label="Village" defaultValue={current?.village ?? ""} />
-            <Field label="District" defaultValue={current?.district ?? ""} />
-            <Field label="State" defaultValue={current?.state ?? ""} />
-            <div className="sm:col-span-2">
-              <Button type="submit" className="rounded-full gradient-primary text-primary-foreground">
-                {t("common.save")}
-              </Button>
-            </div>
-          </form>
-        </PanelCard>
-      </div>
-    </div>
-  );
+export default function ProfilePanel(){
+ const user=authService.getUser(); const [name,setName]=useState(user?.name||"");const [phone,setPhone]=useState(user?.phone||"");const [busy,setBusy]=useState(false);const nav=useNavigate();const qc=useQueryClient();
+ const [oldPassword,setOldPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmPassword,setConfirmPassword]=useState('');
+ async function changePassword(e:React.FormEvent){e.preventDefault();if(newPassword!==confirmPassword){toast.error('Passwords do not match');return;}setBusy(true);try{await api.post('/auth/password',{current_password:oldPassword,new_password:newPassword});setOldPassword('');setNewPassword('');setConfirmPassword('');toast.success('Password changed');}catch(e){toast.error((e as Error).message);}finally{setBusy(false);}}
+ async function save(e:React.FormEvent){e.preventDefault();setBusy(true);try{await authService.update(name,phone);await qc.invalidateQueries({queryKey:["session"]});toast.success("Profile saved");}catch(e){toast.error((e as Error).message);}finally{setBusy(false);}}
+ async function signOut(){try{await authService.logout();useLocationStore.setState({current:null,recents:[],favorites:[]});qc.clear();nav("/auth/login");}catch(e){toast.error((e as Error).message);}}
+ return <div className="p-4 sm:p-8"><PageHeader title="Your profile" subtitle="Account details are stored securely on the server."/><PanelCard title="Personal details" className="max-w-xl"><form className="space-y-4" onSubmit={save}><label className="block">Name<Input required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label><label className="block">Phone<Input maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)}/></label><label className="block">Email<Input disabled value={user?.email||""}/></label><Button disabled={busy}>Save changes</Button> <Button type="button" variant="outline" onClick={signOut}>Sign out</Button></form></PanelCard><PanelCard title="Change password" className="max-w-xl mt-4"><form className="space-y-4" onSubmit={changePassword}><label className="block">Current password<Input type="password" autoComplete="current-password" required maxLength={256} value={oldPassword} onChange={e=>setOldPassword(e.target.value)}/></label><label className="block">New password<Input type="password" autoComplete="new-password" required minLength={10} maxLength={256} value={newPassword} onChange={e=>setNewPassword(e.target.value)}/></label><label className="block">Confirm password<Input type="password" autoComplete="new-password" required minLength={10} maxLength={256} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></label><Button disabled={busy}>Update password</Button></form></PanelCard></div>;
 }
-
-function Field({
-  label,
-  defaultValue,
-  type = "text",
-}: {
-  label: string;
-  defaultValue?: string;
-  type?: string;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label className="text-xs">{label}</Label>
-      <Input type={type} defaultValue={defaultValue} />
-    </div>
-  );
-}
-
-export default ProfilePanel;

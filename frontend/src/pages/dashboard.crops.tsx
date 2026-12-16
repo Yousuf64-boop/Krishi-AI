@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Sprout, Download, Sparkles, WifiOff } from "lucide-react";
 import { motion } from "framer-motion";
 import { cropsService, type CropInput, type CropResult } from "@/services/crops";
@@ -21,8 +21,8 @@ const schema = z.object({
   nitrogen: z.coerce.number().min(0).max(200),
   phosphorus: z.coerce.number().min(0).max(200),
   potassium: z.coerce.number().min(0).max(200),
-  ph: z.coerce.number().min(0).max(14),
-  temperature: z.coerce.number().min(-10).max(60),
+  ph: z.coerce.number().min(3).max(10),
+  temperature: z.coerce.number().min(-10).max(55),
   humidity: z.coerce.number().min(0).max(100),
   rainfall: z.coerce.number().min(0).max(2000),
 });
@@ -55,7 +55,9 @@ function CropsPanel() {
     },
   });
 
+  const qc = useQueryClient();
   const mutation = useMutation({
+    onSuccess: () => qc.invalidateQueries({queryKey:["history"]}),
     mutationFn: (input: CropInput) => cropsService.recommend(input),
     onError: (e) => toast.error(String((e as Error).message)),
   });
@@ -85,7 +87,7 @@ function CropsPanel() {
     <div className="p-4 sm:p-6 lg:p-8">
       <PageHeader
         title="Crop Recommendation"
-        subtitle="AI-driven suggestions tailored to your soil, climate and season."
+        subtitle="Model ranks crops from seven numerical inputs. Season and soil type are not model features; values are estimates, not guarantees."
       />
 
       {!isApiConfigured && (
@@ -236,7 +238,7 @@ function CropCard({ c }: { c: CropResult }) {
       <p className="mt-3 text-xs text-muted-foreground leading-relaxed">
         <strong className="text-foreground">Fertilizer:</strong> {c.fertilizer}
       </p>
-      <Button variant="outline" size="sm" className="mt-4 w-full rounded-full">
+      <Button variant="outline" size="sm" className="mt-4 w-full rounded-full" onClick={() => { const url=URL.createObjectURL(new Blob([JSON.stringify(c,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="krishiai-crop-report.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }}>
         <Download className="mr-2 h-3.5 w-3.5" /> Download report
       </Button>
     </motion.div>

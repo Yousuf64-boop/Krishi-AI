@@ -24,19 +24,27 @@ from .views import (
     predict,
     predict_live,
     health,
-    weather_view,
-    soil_view,
-    satellite_view,
     location_reverse_view,
     location_search_view,
     crops_recommend_view,
-    disease_predict_view,
-    market_prices_view,
-    auth_login_view,
-    auth_register_view,
 )
 
+from . import workspace as w, providers as p, monitoring as m, ledger as l
+
 urlpatterns = [
+    path("auth/csrf", w.csrf),
+    path("auth/me", w.me),
+    path("auth/logout", w.sign_out),
+    path("auth/password", w.change_password),
+    path("farms/<int:farm_id>/ledger", l.entries),
+    path("ledger/<int:entry_id>/delete", l.delete_entry),
+    path("farms", w.farms),
+    path("farms/<int:farm_id>/delete", w.farm_delete),
+    path("farms/<int:farm_id>/tasks", w.tasks),
+    path("tasks/<int:task_id>", w.task_update),
+    path("history", w.history),
+    path("ready", w.ready),
+    path("assistant", w.assistant),
     # Core ML endpoints
     path("predict", predict, name="predict"),
     path("predict-live", predict_live, name="predict_live"),
@@ -44,17 +52,18 @@ urlpatterns = [
 
     # Frontend-facing API endpoints
     path("crops/recommend", crops_recommend_view, name="crops_recommend"),
-    path("weather", weather_view, name="weather"),
-    path("soil", soil_view, name="soil"),
-    path("satellite", satellite_view, name="satellite"),
-    path("disease/predict", disease_predict_view, name="disease_predict"),
-    path("market/prices", market_prices_view, name="market_prices"),
+    path("weather", p.weather, name="weather"),
+    path("soil", p.soil, name="soil"),
+    path("satellite", m.satellite, name="satellite"),
+    path("disease/history", m.disease_history),
+    path("disease/predict", m.disease_predict, name="disease_predict"),
+    path("market/prices", p.market, name="market_prices"),
 
     # Location
     path("location/reverse", location_reverse_view, name="location_reverse"),
     path("location/search", location_search_view, name="location_search"),
 
-    # Auth (stub — integrate your auth backend here)
-    path("auth/login", auth_login_view, name="auth_login"),
-    path("auth/register", auth_register_view, name="auth_register"),
+    # Session authentication
+    path("auth/login", w.sign_in, name="auth_login"),
+    path("auth/register", w.register, name="auth_register"),
 ]

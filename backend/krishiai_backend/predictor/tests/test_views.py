@@ -154,132 +154,31 @@ class CropsRecommendEndpointTests(TestCase):
         self.assertEqual(response.status_code, 200)
 
 
-class WeatherEndpointTests(TestCase):
+from django.test import override_settings
+from unittest.mock import patch
+from django.core.files.uploadedfile import SimpleUploadedFile
+
+class ProviderTests(TestCase):
     def setUp(self):
-        self.client = Client()
-
-    def test_valid_coords_return_weather_shape(self):
-        response = self.client.get("/weather", {"lat": "22.57", "lon": "88.36"})
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertIn("current", data)
-        self.assertIn("hourly", data)
-        self.assertIn("daily", data)
-        current = data["current"]
-        for field in ["temp", "humidity", "pressure", "wind_speed", "condition"]:
-            self.assertIn(field, current)
-        self.assertEqual(len(data["hourly"]), 24)
-        self.assertEqual(len(data["daily"]), 7)
-
-    def test_missing_coords_returns_400(self):
-        response = self.client.get("/weather")
-        self.assertEqual(response.status_code, 400)
-
-
-class SoilEndpointTests(TestCase):
-    def setUp(self):
-        self.client = Client()
-
-    def test_valid_coords_return_soil_shape(self):
-        response = self.client.get("/soil", {"lat": "22.57", "lon": "88.36"})
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        for field in ["nitrogen", "phosphorus", "potassium", "ph", "moisture",
-                      "organic_carbon", "health_score", "suggestions", "suitable_crops"]:
-            self.assertIn(field, data)
-        self.assertIsInstance(data["suggestions"], list)
-        self.assertIsInstance(data["suitable_crops"], list)
-        self.assertGreater(len(data["suitable_crops"]), 0)
-
-    def test_missing_coords_returns_400(self):
-        response = self.client.get("/soil")
-        self.assertEqual(response.status_code, 400)
-
-
-class SatelliteEndpointTests(TestCase):
-    def setUp(self):
-        self.client = Client()
-
-    def test_valid_coords_return_satellite_shape(self):
-        response = self.client.get("/satellite", {"lat": "22.57", "lon": "88.36"})
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        for field in ["ndvi", "vegetation_index", "crop_stress", "field_health"]:
-            self.assertIn(field, data)
-        self.assertGreaterEqual(data["ndvi"], 0)
-        self.assertLessEqual(data["ndvi"], 1)
-
-    def test_missing_coords_returns_400(self):
-        response = self.client.get("/satellite")
-        self.assertEqual(response.status_code, 400)
-
-
-class MarketPricesEndpointTests(TestCase):
-    def setUp(self):
-        self.client = Client()
-
-    def test_returns_price_list(self):
-        response = self.client.get("/market/prices")
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertIsInstance(data, list)
-        self.assertGreater(len(data), 0)
-        for price in data:
-            for field in ["crop", "today", "yesterday", "unit", "trend"]:
-                self.assertIn(field, price)
-
-    def test_state_filter_returns_prices(self):
-        response = self.client.get("/market/prices", {"state": "West Bengal"})
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertIsInstance(data, list)
-
-
-class DiseaseEndpointTests(TestCase):
-    def setUp(self):
-        self.client = Client()
-
-    def test_no_image_returns_400(self):
-        response = self.client.post("/disease/predict")
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("error", response.json())
-
-
-class AuthEndpointTests(TestCase):
-    def setUp(self):
-        self.client = Client()
-
-    def _post(self, path, payload):
-        return self.client.post(
-            path, data=json.dumps(payload), content_type="application/json"
-        )
-
-    def test_login_returns_token_and_user(self):
-        response = self._post("/auth/login", {"email": "test@example.com", "password": "password123"})
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertIn("token", data)
-        self.assertIn("user", data)
-        self.assertIn("email", data["user"])
-
-    def test_login_missing_fields_returns_400(self):
-        response = self._post("/auth/login", {"email": "test@example.com"})
-        self.assertEqual(response.status_code, 400)
-
-    def test_register_returns_token_and_user(self):
-        response = self._post("/auth/register", {
-            "name": "Test Farmer", "email": "new@example.com",
-            "phone": "9876543210", "password": "securepass"
-        })
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertIn("token", data)
-        self.assertIn("user", data)
-        self.assertEqual(data["user"]["name"], "Test Farmer")
-
-    def test_register_short_password_returns_400(self):
-        response = self._post("/auth/register", {
-            "name": "Test", "email": "test2@example.com",
-            "phone": "9876543210", "password": "123"
-        })
-        self.assertEqual(response.status_code, 400)
+        from django.contrib.auth import get_user_model
+        self.client.force_login(get_user_model().objects.create_user(username="provider-test"))
+    def test_bad_coords(self):
+        for path in ['/weather','/soil','/satellite']:
+            self.assertEqual(self.client.get(path, {'lat': 100,'lon':0}).status_code,400)
+    @patch.dict('os.environ', {'OPENWEATHER_API_KEY':''})
+    def test_weather_unconfigured(self):
+        self.assertEqual(self.client.get('/weather',{'lat':22,'lon':88}).status_code,503)
+    @patch('predictor.providers.get_soil_data',return_value={'status':'ok','pH':6.4})
+    def test_soil_estimate(self, mock):
+        response=self.client.get('/soil',{'lat':21.123,'lon':87.123})
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.json()['ph'],6.4)
+        self.assertNotIn('nitrogen',response.json())
+    @patch.dict("os.environ", {"CDSE_CLIENT_ID":"","CDSE_CLIENT_SECRET":""})
+    def test_satellite_unavailable(self):
+        self.assertEqual(self.client.get('/satellite',{'lat':22,'lon':88}).status_code,503)
+    @patch.dict('os.environ', {'DATA_GOV_API_KEY':'','DATA_GOV_RESOURCE_ID':''})
+    def test_market_unconfigured(self):
+        self.assertEqual(self.client.get('/market/prices').status_code,503)
+    def test_disease_bad_image(self):
+        self.assertEqual(self.client.post('/disease/predict',{'crop':'Rice','image':SimpleUploadedFile('a.png',b'not a diagnosis',content_type='image/png')}).status_code,400)

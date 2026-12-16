@@ -4,6 +4,8 @@ import AuthLayout from "./pages/auth";
 import LoginPage from "./pages/auth.login";
 import RegisterPage from "./pages/auth.register";
 import DashboardLayout from "./pages/dashboard";
+import FarmWorkspace from "./pages/dashboard.farms";
+import LedgerPanel from "./pages/dashboard.ledger";
 import Overview from "./pages/dashboard.index";
 import WeatherPanel from "./pages/dashboard.weather";
 import SoilPanel from "./pages/dashboard.soil";
@@ -39,6 +41,8 @@ export default function App() {
       </Route>
       <Route path="/dashboard" element={<DashboardLayout />}>
         <Route index element={<Overview />} />
+        <Route path="farms" element={<FarmWorkspace />} />
+        <Route path="ledger" element={<LedgerPanel />} />
         <Route path="weather" element={<WeatherPanel />} />
         <Route path="soil" element={<SoilPanel />} />
         <Route path="satellite" element={<SatellitePanel />} />

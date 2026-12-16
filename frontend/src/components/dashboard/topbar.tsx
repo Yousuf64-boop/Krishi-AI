@@ -42,13 +42,6 @@ export function DashboardTopbar() {
           <span className="hidden sm:inline">{t("brand")}</span>
         </Link>
 
-        <div className="ml-2 hidden max-w-md flex-1 md:flex">
-          <div className="relative w-full">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Search crops, weather, market…" className="rounded-full pl-9" />
-          </div>
-        </div>
-
         <div className="ml-auto flex items-center gap-1.5">
           <LangToggle className="hidden sm:inline-flex" />
           <DropdownMenu>
@@ -80,16 +73,6 @@ export function DashboardTopbar() {
             className="rounded-full"
           >
             {theme === "dark" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Notifications"
-            className="relative rounded-full"
-          >
-            <Bell className="h-4 w-4" />
-            <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-destructive" />
           </Button>
 
           <Link

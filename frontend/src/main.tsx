@@ -24,7 +24,7 @@ const queryClient = new QueryClient({
     queries: {
       // Don't retry API-not-configured errors — they will never succeed
       retry: (failureCount, error) => {
-        if ((error as Error).name === "ApiNotConfiguredError") return false;
+        if ((error as Error).name === "ApiNotConfiguredError" || /Sign in required|Access denied|Too many/.test((error as Error).message)) return false;
         return failureCount < 2;
       },
       retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10_000),

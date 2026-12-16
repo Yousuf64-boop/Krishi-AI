@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,8 +16,8 @@ const schema = z
     name: z.string().min(2, "Please enter your name"),
     phone: z.string().min(10, "Enter a valid phone"),
     email: z.string().email("Enter a valid email"),
-    password: z.string().min(6, "At least 6 characters"),
-    confirm: z.string().min(6),
+    password: z.string().min(10, "At least 10 characters"),
+    confirm: z.string().min(10),
   })
   .refine((d) => d.password === d.confirm, {
     message: "Passwords must match",
@@ -28,6 +29,7 @@ type FormValues = z.infer<typeof schema>;
 function RegisterPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const {
     register,
     handleSubmit,
@@ -35,24 +37,7 @@ function RegisterPage() {
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
   const onSubmit = async (v: FormValues) => {
-    if (isApiConfigured) {
-      try {
-        await authService.register({
-          name: v.name,
-          phone: v.phone,
-          email: v.email,
-          password: v.password,
-        });
-        toast.success("Account created! Welcome to KrishiAI.");
-        void navigate("/dashboard");
-      } catch (e) {
-        toast.error((e as Error).message);
-      }
-    } else {
-      await new Promise((r) => setTimeout(r, 600));
-      toast.success("Account created (demo mode). Welcome!");
-      void navigate("/dashboard");
-    }
+    try { await authService.register({name:v.name,phone:v.phone,email:v.email,password:v.password}); queryClient.clear(); void navigate("/dashboard"); } catch(e) { toast.error((e as Error).message); }
   };
 
   return (

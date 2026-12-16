@@ -1,6 +1,6 @@
 {
-  "trained_at_utc": "2026-06-24T05:29:43.837031+00:00",
-  "dataset_path": "data\\crop_recommendation.csv",
+  "trained_at_utc": "2026-11-30T13:22:49.492806+00:00",
+  "dataset_path": "data/crop_recommendation.csv",
   "dataset_rows": 2200,
   "n_crops": 22,
   "crops": [
@@ -38,8 +38,8 @@
   ],
   "held_out_test_accuracy": 0.9932,
   "held_out_test_macro_f1": 0.9932,
-  "cv_accuracy_mean": 0.9964,
-  "cv_accuracy_std": 0.0023,
+  "cv_accuracy_mean": 0.9955,
+  "cv_accuracy_std": 0.0032,
   "model_type": "RandomForestClassifier",
   "n_estimators": 300
 }

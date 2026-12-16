@@ -114,7 +114,7 @@ def main():
         min_samples_leaf=2,
         random_state=42,
         class_weight="balanced",
-        n_jobs=-1,
+        n_jobs=2,
     )
     model.fit(X_train, y_train)
 
@@ -130,7 +130,7 @@ def main():
 
     # ── Cross-validation on the full dataset (more robust than one split) ───
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-    cv_scores = cross_val_score(model, X, y, cv=cv, scoring="accuracy", n_jobs=-1)
+    cv_scores = cross_val_score(model, X, y, cv=cv, scoring="accuracy", n_jobs=2)
     print(f"5-fold cross-validation accuracy: {cv_scores.mean() * 100:.2f}% "
           f"(+/- {cv_scores.std() * 100:.2f}%)")
 
@@ -143,7 +143,7 @@ def main():
         min_samples_leaf=2,
         random_state=42,
         class_weight="balanced",
-        n_jobs=-1,
+        n_jobs=2,
     )
     final_model.fit(X, y)
 

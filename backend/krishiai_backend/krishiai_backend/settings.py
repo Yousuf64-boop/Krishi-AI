@@ -63,6 +63,8 @@ ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", default="*" if DEBUG else "")
 
 # ─── Installed Apps ────────────────────────────────────────────────────────────
 INSTALLED_APPS = [
+    "django.contrib.auth",
+    "django.contrib.sessions",
     "django.contrib.contenttypes",
     "django.contrib.staticfiles",
     "predictor",
@@ -83,9 +85,9 @@ MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
-    # NOTE: CsrfViewMiddleware is intentionally excluded — this is a stateless
-    # JSON API with no cookie-based sessions. Add it back if you add
-    # server-rendered forms or session auth.
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
 ]
 
 # ─── CORS (single source of truth — do not also set headers manually in views) ──
@@ -94,14 +96,14 @@ MIDDLEWARE = [
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 CORS_ALLOWED_ORIGINS = _env_list("CORS_ALLOWED_ORIGINS")
 CORS_ALLOW_METHODS = ["GET", "POST", "OPTIONS"]
-CORS_ALLOW_HEADERS = ["content-type", "authorization"]
+CORS_ALLOW_HEADERS = ["content-type", "authorization", "x-csrftoken"]
 
 # ─── Security headers (only meaningful once served over HTTPS) ─────────────────
 if not DEBUG:
     SECURE_SSL_REDIRECT = _env_bool("DJANGO_SECURE_SSL_REDIRECT", default=True)
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
-    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 7  # 1 week; raise once confident
+    SESSION_COOKIE_SECURE = _env_bool("DJANGO_SECURE_SSL_REDIRECT", True)
+    CSRF_COOKIE_SECURE = _env_bool("DJANGO_SECURE_SSL_REDIRECT", True)
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 7 if SECURE_SSL_REDIRECT else 0
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     # If deployed behind a proxy/load balancer that terminates TLS (Render,
@@ -187,3 +189,32 @@ LOGGING = {
         },
     },
 }
+
+# v2: same-origin session authentication and shared persistence.
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 10}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 7
+CSRF_TRUSTED_ORIGINS = _env_list("CSRF_TRUSTED_ORIGINS")
+DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
+X_FRAME_OPTIONS = "DENY"
+MIDDLEWARE += ["django.middleware.clickjacking.XFrameOptionsMiddleware"]
+if os.getenv("POSTGRES_HOST"):
+    DATABASES["default"] = {"ENGINE": "django.db.backends.postgresql", "HOST": os.environ["POSTGRES_HOST"], "PORT": os.getenv("POSTGRES_PORT", "5432"), "NAME": os.environ["POSTGRES_DB"], "USER": os.environ["POSTGRES_USER"], "PASSWORD": os.environ["POSTGRES_PASSWORD"], "CONN_MAX_AGE": 60, "CONN_HEALTH_CHECKS": True}
+if os.getenv("CACHE_URL"):
+    CACHES["default"] = {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": os.environ["CACHE_URL"]}
+    SILENCED_SYSTEM_CHECKS = []
+if not DEBUG and (not os.getenv("POSTGRES_HOST") or not os.getenv("CACHE_URL")):
+    raise RuntimeError("Production requires PostgreSQL and Redis configuration.")
+
+ENABLE_LEGACY_LIVE_PREDICTION = False
+MIDDLEWARE.insert(0, "krishiai_backend.middleware.TrustedProxyIP")
+MIDDLEWARE.insert(1, "krishiai_backend.middleware.PrivateApiResponses")
+if not DEBUG and (len(SECRET_KEY) < 32 or SECRET_KEY.startswith("REPLACE")):
+    raise RuntimeError("Set a strong random DJANGO_SECRET_KEY before deployment.")

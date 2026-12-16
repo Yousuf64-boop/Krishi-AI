@@ -10,11 +10,16 @@ import {
   Sprout,
   TrendingUp,
   User,
+  Wallet,
+  Menu,
 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useTranslation } from "react-i18next";
 
 const items = [
   { to: "/dashboard", icon: Layout, key: "overview" },
+  { to: "/dashboard/farms", icon: Sprout, key: "farms" },
+  { to: "/dashboard/ledger", icon: Wallet, key: "ledger" },
   { to: "/dashboard/weather", icon: CloudSun, key: "weather" },
   { to: "/dashboard/crops", icon: Sprout, key: "crops" },
   { to: "/dashboard/soil", icon: Leaf, key: "soil" },
@@ -46,7 +51,7 @@ export function DashboardSidebar() {
               }`}
             >
               <Icon className="h-4 w-4" />
-              {t(`dashboard.${key}`)}
+              {key === "farms" ? "Farm Workspace" : key === "ledger" ? "Farm Ledger" : t(`dashboard.${key}`)}
             </Link>
           );
         })}
@@ -63,7 +68,6 @@ export function MobileBottomNav() {
     { to: "/dashboard/weather", icon: CloudSun, key: "weather" },
     { to: "/dashboard/crops", icon: Sprout, key: "crops" },
     { to: "/dashboard/assistant", icon: Bot, key: "assistant" },
-    { to: "/dashboard/profile", icon: User, key: "profile" },
   ] as const;
 
   return (
@@ -83,6 +87,7 @@ export function MobileBottomNav() {
           </Link>
         );
       })}
+      <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium text-muted-foreground" aria-label="More dashboard modules"><Menu className="h-5 w-5"/>More</button></DropdownMenuTrigger><DropdownMenuContent align="end" side="top" className="max-h-[70dvh] overflow-y-auto">{items.filter(x=>!tabs.some(y=>y.to===x.to)).map(({to,key,icon:Icon})=><DropdownMenuItem key={to} asChild><Link to={to} className="flex gap-2"><Icon className="h-4 w-4"/>{key === "farms" ? "Farm Workspace" : key === "ledger" ? "Farm Ledger" : t(`dashboard.${key}`)}</Link></DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
     </nav>
   );
 }

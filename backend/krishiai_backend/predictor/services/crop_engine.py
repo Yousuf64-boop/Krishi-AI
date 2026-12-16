@@ -59,8 +59,8 @@ def _normalize_satellite_payload(satellite: dict) -> dict:
     satellite = satellite or {}
 
     return {
-        "ndvi": _safe_float(satellite.get("ndvi"), 0.58),
-        "vegetation_status": satellite.get("vegetation_status", "Moderate vegetation"),
+        "ndvi": satellite.get("ndvi"),
+        "vegetation_status": satellite.get("vegetation_status", "Unavailable"),
         "field_health_summary": satellite.get(
             "field_health_summary",
             "Satellite field-health summary unavailable."
@@ -85,7 +85,7 @@ def _build_risk_flags(weather: dict, soil: dict, satellite: dict) -> list:
     humidity = _safe_float(weather.get("humidity"), 0.0)
     temperature = _safe_float(weather.get("temperature"), 0.0)
     ph = _safe_float(soil.get("pH"), 7.0)
-    ndvi = _safe_float(satellite.get("ndvi"), 0.58)
+    ndvi = satellite.get("ndvi")
 
     if rainfall_7day < 40:
         flags.append("Low recent rainfall may reduce soil moisture for crop establishment.")
@@ -104,7 +104,7 @@ def _build_risk_flags(weather: dict, soil: dict, satellite: dict) -> list:
     elif ph > 7.8:
         flags.append("Soil pH is alkaline and may reduce micronutrient availability.")
 
-    if ndvi < 0.40:
+    if ndvi is not None and ndvi < 0.40:
         flags.append("Satellite vegetation index suggests weak or stressed field condition.")
 
     return flags
@@ -121,8 +121,8 @@ def _build_advisory(weather: dict, soil: dict, satellite: dict, features: dict) 
     humidity = _safe_float(weather.get("humidity"), 0.0)
     temperature = _safe_float(weather.get("temperature"), 0.0)
     ph = _safe_float(soil.get("pH"), 7.0)
-    ndvi = _safe_float(satellite.get("ndvi"), 0.58)
-    vegetation_status = satellite.get("vegetation_status", "Moderate vegetation")
+    ndvi = satellite.get("ndvi")
+    vegetation_status = satellite.get("vegetation_status", "Unavailable")
 
     # -------------------------------
     # Rainfall assessment
@@ -147,7 +147,9 @@ def _build_advisory(weather: dict, soil: dict, satellite: dict, features: dict) 
     # -------------------------------
     # Vegetation / NDVI assessment
     # -------------------------------
-    if ndvi >= 0.65:
+    if ndvi is None:
+        vegetation_signal = "unavailable"
+    elif ndvi >= 0.65:
         vegetation_signal = "strong"
     elif ndvi >= 0.45:
         vegetation_signal = "moderate"
@@ -221,7 +223,9 @@ def _build_advisory(weather: dict, soil: dict, satellite: dict, features: dict) 
             "Soil pH is risky and may need correction or crop-specific management."
         )
 
-    if vegetation_signal == "strong":
+    if vegetation_signal == "unavailable":
+        vegetation_note = "No measured satellite data; inspect the field directly."
+    elif vegetation_signal == "strong":
         vegetation_note = (
             "Satellite vegetation signal is strong, suggesting comparatively healthy field vigor."
         )
@@ -364,9 +368,9 @@ def build_live_features(lat: float, lon: float, N: float, P: float, K: float) ->
         raw_satellite = get_satellite_data(lat, lon)
     except Exception as exc:
         raw_satellite = {
-            "ndvi": 0.58,
-            "vegetation_status": "Moderate vegetation",
-            "field_health_summary": "Satellite service unavailable. Using fallback vegetation values.",
+            "ndvi": None,
+            "vegetation_status": "Unavailable",
+            "field_health_summary": "Satellite service unavailable. No measured vegetation values.",
             "satellite_advisory": "Satellite advisory unavailable because the satellite service could not be reached.",
             "satellite_source": "fallback",
             "status": "fallback",

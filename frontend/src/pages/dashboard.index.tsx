@@ -40,10 +40,11 @@ function Overview() {
   });
 
   const { data: satellite } = useQuery({
-    queryKey: ["satellite", current?.lat, current?.lon],
+    queryKey: ["satellite", current?.lat, current?.lon, 100],
     queryFn: () => satelliteService.getByCoords(current!.lat, current!.lon),
     enabled,
     staleTime: 30 * 60_000,
+    retry: false,
   });
 
   return (
@@ -67,6 +68,8 @@ function Overview() {
         </div>
       )}
 
+      <div className="mb-5 rounded-2xl border border-border bg-card p-4 flex flex-wrap items-center justify-between gap-3"><div><strong>Farm Workspace</strong><p className="text-sm text-muted-foreground">Manage fields, plan tasks, review predictions and estimate profit.</p></div><Link to="/dashboard/farms" className="rounded-full gradient-primary px-4 py-2 text-primary-foreground">Open workspace →</Link></div>
+      <p className="mb-4 text-sm text-muted-foreground">SoilGrids pH is modeled, not measured. Satellite NDVI requires Copernicus credentials and usable imagery. Weather requires provider setup.</p>
       <motion.div variants={stagger} initial="hidden" animate="show" className="grid gap-4 lg:grid-cols-3">
         <motion.div variants={fadeUp} className="lg:col-span-2 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -79,23 +82,23 @@ function Overview() {
               tone="primary"
             />
             <StatCard
-              label="Soil Health"
-              value={soil ? soil.health_score : "–"}
-              unit={soil ? "/100" : ""}
+              label="Estimated soil pH"
+              value={soil ? soil.ph : "–"}
+              unit=""
               icon={<Droplets className="h-5 w-5 text-accent" />}
-              hint={soil ? (soil.health_score >= 70 ? "Good" : "Fair") : "—"}
+              hint={soil ? "SoilGrids estimate" : "—"}
             />
             <StatCard
               label="NDVI"
               value={satellite ? satellite.ndvi.toFixed(2) : "–"}
               icon={<Satellite className="h-5 w-5 text-secondary" />}
-              hint={satellite ? (satellite.ndvi >= 0.6 ? "Healthy canopy" : "Moderate") : "—"}
+              hint={satellite ? satellite.vegetation_status : "—"}
             />
             <StatCard
               label="Best Crop"
-              value={soil?.suitable_crops?.[0] ?? "–"}
+              value="—"
               icon={<Sprout className="h-5 w-5 text-success" />}
-              hint={soil ? "From soil data" : "—"}
+              hint="Run crop recommendation"
             />
           </div>
 
@@ -111,15 +114,15 @@ function Overview() {
               <div className="flex items-start gap-3 rounded-xl bg-warning/10 p-3 text-sm">
                 <AlertTriangle className="mt-0.5 h-4 w-4 text-warning" />
                 <div>
-                  <p className="font-medium">Rain likely today</p>
+                  <p className="font-medium">Forecast rain probability</p>
                   <p className="text-xs text-muted-foreground">
-                    {weather.current.rain_probability}% chance of rain. Plan irrigation accordingly.
+                    {weather.current.rain_probability}% estimated chance of rain. Verify local conditions before irrigation.
                   </p>
                 </div>
               </div>
             ) : (
               <div className="rounded-xl bg-success/10 p-3 text-sm text-success">
-                ✅ No major alerts for your area right now.
+                No verified rain alert available. Check a local forecast.
               </div>
             )}
           </PanelCard>

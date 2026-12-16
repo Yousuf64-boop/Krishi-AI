@@ -93,21 +93,21 @@ function WeatherPanel() {
                 icon={<Droplets className="h-5 w-5 text-secondary" />} />
               <StatCard label="Wind" value={data!.current.wind_speed} unit="km/h"
                 icon={<Wind className="h-5 w-5 text-accent" />} />
-              <StatCard label="Rain prob." value={data!.current.rain_probability} unit="%"
+              <StatCard label="Next 3h rain prob." value={data!.current.rain_probability} unit="%"
                 icon={<CloudRain className="h-5 w-5 text-primary" />}
                 tone={data!.current.rain_probability > 60 ? "warning" : "default"} />
               <StatCard label="Pressure" value={data!.current.pressure} unit="hPa"
                 icon={<Gauge className="h-5 w-5 text-muted-foreground" />} />
-              <StatCard label="Visibility" value={data!.current.visibility} unit="km"
+              <StatCard label="Visibility" value={data!.current.visibility ?? "—"} unit="km"
                 icon={<Eye className="h-5 w-5 text-muted-foreground" />} />
-              <StatCard label="UV Index" value={data!.current.uv_index}
+              <StatCard label="UV Index" value={data!.current.uv_index ?? "—"}
                 icon={<Sun className="h-5 w-5 text-warning" />}
-                tone={data!.current.uv_index >= 8 ? "warning" : "default"} />
-              <StatCard label="AQI" value={data!.current.aqi}
+                tone={(data!.current.uv_index ?? 0) >= 8 ? "warning" : "default"} />
+              <StatCard label="AQI" value={data!.current.aqi ?? "—"}
                 icon={<Wind className="h-5 w-5 text-muted-foreground" />} />
             </div>
 
-            <PanelCard title="Hourly forecast" subtitle="Next 24 hours">
+            <PanelCard title="3-hour forecast" subtitle="Next 24 hours">
               <ResponsiveContainer width="100%" height={220}>
                 <AreaChart data={data!.hourly}>
                   <defs>
@@ -139,7 +139,7 @@ function WeatherPanel() {
               </ResponsiveContainer>
             </PanelCard>
 
-            <PanelCard title="7-day forecast">
+            <PanelCard title="5-day forecast (partial first/last days)">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
                 {data!.daily.map((d) => (
                   <div key={d.date} className="rounded-xl bg-muted/40 p-3 text-center">

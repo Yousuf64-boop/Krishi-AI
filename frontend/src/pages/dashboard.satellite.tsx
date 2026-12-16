@@ -1,156 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
-import { Satellite, RefreshCw } from "lucide-react";
-import { useLocationStore } from "@/stores/location-store";
-import { satelliteService } from "@/services/satellite";
-import { PageHeader, PanelCard, EmptyState } from "@/components/dashboard/primitives";
-import { LocationPicker } from "@/components/location/location-picker";
-import { Skeleton } from "@/components/ui/skeleton";
-import { FieldMap } from "@/components/satellite/field-map";
-import { Button } from "@/components/ui/button";
-import { isApiConfigured } from "@/services/api";
-
-function SatellitePanel() {
-  const current = useLocationStore((s) => s.current);
-  const enabled = !!current && isApiConfigured;
-
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ["satellite", current?.lat, current?.lon],
-    queryFn: () => satelliteService.getByCoords(current!.lat, current!.lon),
-    enabled,
-    staleTime: 30 * 60_000,
-    retry: 1,
-  });
-
-  const healthColor = data
-    ? data.field_health >= 70
-      ? "text-success"
-      : data.field_health >= 50
-      ? "text-warning"
-      : "text-destructive"
-    : "";
-
-  return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <PageHeader
-        title="Satellite Monitoring"
-        subtitle={current?.label ?? "Click on the map to pick your field location"}
-        actions={
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
-              isApiConfigured ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
-            }`}
-          >
-            <span className={`h-1.5 w-1.5 rounded-full ${isApiConfigured ? "bg-success" : "bg-muted-foreground"}`} />
-            🛰 {isApiConfigured ? "Connected" : "Demo mode"}
-          </span>
-        }
-      />
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
-          <PanelCard title="Field map" className="overflow-hidden p-0">
-            <div className="h-[420px] w-full">
-              <FieldMap />
-            </div>
-          </PanelCard>
-        </div>
-
-        <div className="space-y-4">
-          {current ? (
-            <PanelCard title="Coordinates">
-              <div className="space-y-2 text-sm">
-                <Row label="Latitude" value={current.lat.toFixed(5)} />
-                <Row label="Longitude" value={current.lon.toFixed(5)} />
-                {current.state && <Row label="Region" value={current.state} />}
-                {current.district && <Row label="District" value={current.district} />}
-              </div>
-            </PanelCard>
-          ) : (
-            <EmptyState
-              icon={<Satellite className="h-10 w-10" />}
-              title="No location yet"
-              description="Click on the map or use the GPS button to set your field location."
-            />
-          )}
-
-          {current && !isApiConfigured && (
-            <EmptyState
-              icon={<Satellite className="h-10 w-10" />}
-              title="Backend not connected"
-              description="Set VITE_API_BASE_URL in your .env for live satellite data."
-            />
-          )}
-
-          {current && isApiConfigured && (
-            isLoading ? (
-              <Skeleton className="h-48 rounded-2xl" />
-            ) : isError ? (
-              <EmptyState
-                icon={<Satellite className="h-10 w-10" />}
-                title="Could not load satellite data"
-                description={String((error as Error).message)}
-                action={
-                  <Button onClick={() => void refetch()} size="sm" className="rounded-full gradient-primary text-primary-foreground">
-                    Retry
-                  </Button>
-                }
-              />
-            ) : (
-              <PanelCard
-                title="Vegetation indices"
-                actions={
-                  <Button variant="ghost" size="sm" className="rounded-full h-7 px-2" onClick={() => void refetch()}>
-                    <RefreshCw className="h-3.5 w-3.5" />
-                  </Button>
-                }
-              >
-                <div className="grid grid-cols-2 gap-3">
-                  <Metric label="NDVI" value={data!.ndvi.toFixed(2)}
-                    hint={data!.ndvi >= 0.6 ? "Healthy" : data!.ndvi >= 0.4 ? "Moderate" : "Stressed"} />
-                  <Metric label="Veg. Index" value={data!.vegetation_index.toFixed(2)} />
-                  <Metric label="Crop Stress" value={`${data!.crop_stress}%`}
-                    hint={data!.crop_stress < 30 ? "Low" : data!.crop_stress < 60 ? "Medium" : "High"} />
-                  <Metric label="Field Health" value={`${data!.field_health}%`}
-                    valueClass={healthColor} />
-                </div>
-              </PanelCard>
-            )
-          )}
-
-          <LocationPicker compact />
-        </div>
-      </div>
-    </div>
-  );
+import {useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
+import {LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer} from 'recharts';
+import {useLocationStore} from '@/stores/location-store';
+import {satelliteService} from '@/services/satellite';
+import {PageHeader,PanelCard} from '@/components/dashboard/primitives';
+import {LocationPicker} from '@/components/location/location-picker';
+import {FieldMap} from '@/components/satellite/field-map';
+import {Button} from '@/components/ui/button';
+export default function SatellitePanel(){
+ const current=useLocationStore(s=>s.current); const [radius,setRadius]=useState(100);
+ const {data,isFetching,error,refetch}=useQuery({queryKey:['satellite',current?.lat,current?.lon,radius],queryFn:()=>satelliteService.getByCoords(current!.lat,current!.lon,radius),enabled:!!current,staleTime:30*60_000,retry:false});
+ return <div className="p-4 sm:p-8 space-y-4"><PageHeader title="Satellite intelligence" subtitle="Sentinel-2 surface reflectance • cloud-masked NDVI"/>
+ <div className="grid lg:grid-cols-3 gap-4"><div className="lg:col-span-2"><PanelCard title="Sampling area" className="overflow-hidden"><div className="h-[400px]"><FieldMap bounds={data?.bounds}/></div><p className="text-xs text-muted-foreground mt-3">Select the field centre on the map. The square is a sampling area, not a surveyed field boundary.</p></PanelCard></div>
+ <PanelCard title="Analysis controls"><LocationPicker compact/><label className="block text-sm mt-4">Sampling half-width (metres)<select className="block border rounded-lg p-2 mt-2 bg-background w-full" value={radius} onChange={e=>setRadius(Number(e.target.value))}>{[50,100,200,500].map(v=><option key={v} value={v}>{v} m ({2*v} × {2*v} m)</option>)}</select></label><p className="text-xs text-muted-foreground mt-3">{current?`${current.lat.toFixed(5)}, ${current.lon.toFixed(5)}`:'Choose a location first.'}</p><Button className="mt-4 w-full" disabled={!current||isFetching} onClick={()=>void refetch()}>{isFetching?'Retrieving satellite observations…':'Refresh observations'}</Button></PanelCard></div>
+ {error&&<div role="alert" className="rounded-xl border p-4 text-sm text-destructive">{(error as Error).message}</div>}
+ {data&&<><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[['Mean NDVI',data.ndvi.toFixed(3)],['Valid land pixels',`${data.valid_percent}%`],['Change since prior usable interval',data.change===null?'—':`${data.change>=0?'+':''}${data.change.toFixed(3)}`],['Latest interval',`${data.from.slice(0,10)} – ${data.to.slice(0,10)}`]].map(([label,value])=><div className="rounded-xl bg-card border p-4" key={label}><p className="text-xs text-muted-foreground">{label}</p><p className="text-lg font-bold mt-2">{value}</p></div>)}</div>
+ <PanelCard title="Six-week vegetation trend"><div className="h-[280px]"><ResponsiveContainer width="100%" height="100%"><LineChart data={data.series.map(d=>({...d,date:d.from.slice(5,10)}))}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="date"/><YAxis domain={[-1,1]}/><Tooltip/><Line type="linear" dataKey="ndvi" stroke="#278455" strokeWidth={3} dot/></LineChart></ResponsiveContainer></div><p className="text-sm">{data.vegetation_status}. Pixel range: {data.min.toFixed(3)} to {data.max.toFixed(3)}; {data.valid_pixels} of {data.sample_pixels} usable pixels.</p><p className="text-xs text-muted-foreground mt-2">{data.source}. Weekly mosaics, not instantaneous readings. Intervals with insufficient usable land pixels are omitted.</p></PanelCard></>}
+ <PanelCard title="Interpretation"><p className="text-sm text-muted-foreground">NDVI = (near-infrared − red) / (near-infrared + red). Cloud, shadow, water, snow and uncertain pixels are excluded. Low NDVI can indicate bare soil, harvest or sparse crops; it does not establish disease, moisture stress or yield. Compare the same sampling area and crop stage over time.</p></PanelCard></div>;
 }
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium">{value}</span>
-    </div>
-  );
-}
-
-function Metric({
-  label,
-  value,
-  hint,
-  valueClass = "",
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  valueClass?: string;
-}) {
-  return (
-    <div className="rounded-xl bg-muted/50 p-3">
-      <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className={`mt-1 font-display text-xl font-bold ${valueClass}`}>{value}</div>
-      {hint && <div className="mt-0.5 text-[10px] text-muted-foreground">{hint}</div>}
-    </div>
-  );
-}
-
-export default SatellitePanel;

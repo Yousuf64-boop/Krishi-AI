@@ -47,22 +47,7 @@ function SettingsPanel() {
           </div>
         </PanelCard>
 
-        <PanelCard title="Notifications">
-          <div className="space-y-3">
-            {[
-              ["Rain alerts", true],
-              ["Pest alerts", true],
-              ["Market price alerts", false],
-              ["Low soil moisture", true],
-            ].map(([label, on]) => (
-              <div key={label as string} className="flex items-center justify-between">
-                <Label className="text-sm font-medium">{label as string}</Label>
-                <Switch defaultChecked={on as boolean} />
-              </div>
-            ))}
-          </div>
-        </PanelCard>
-
+        <PanelCard title="Notifications"><p className="text-sm text-muted-foreground">Task due dates are shown in the Farm Workspace. Push and email delivery are not configured.</p></PanelCard>
         <PanelCard title="Units">
           <div className="space-y-3 text-sm">
             <Row label="Temperature" value="Celsius" />
