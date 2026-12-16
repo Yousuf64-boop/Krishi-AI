@@ -1,3 +1,4 @@
+import Connections from "./pages/dashboard.connections";
 import Research from "./pages/dashboard.research";
 import { Routes, Route, Link } from "react-router-dom";
 import LandingPage from "./pages/index";
@@ -51,6 +52,7 @@ export default function App() {
         <Route path="research" element={<Research />} />
         <Route path="disease" element={<DiseasePanel />} />
         <Route path="market" element={<MarketPanel />} />
+        <Route path="connections" element={<Connections />} />
         <Route path="assistant" element={<AssistantPanel />} />
         <Route path="profile" element={<ProfilePanel />} />
         <Route path="settings" element={<SettingsPanel />} />

@@ -97,17 +97,21 @@ def retrieve(lat, lon, radius, older=False):
         if not choices or (older and len(choices)<2):
             raise NoUsableImagery("No matching acquisition found.")
         item = choices[1 if older else 0]
-        props = item["properties"]
-        transform = Transformer.from_crs(4326, int(props["proj:epsg"]), always_xy=True)
-        x,y = transform.transform(lon,lat)
-        size = round(2*radius/10)
-        centres = (np.arange(size)+.5-size/2)*10
-        east,north = np.meshgrid(x+centres, y-centres)
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            bands = list(pool.map(lambda name: window(item,name,east,north,deadline), FILES))
-        return {**summarize(*bands), "scene":item["id"], "timestamp":props["datetime"],
-                "source":"Copernicus Sentinel-2 L2A via Earth Search", "bounds":box,
-                "lat":lat,"lon":lon,"radius_m":radius}
+        return read_item(item, lat, lon, radius, box, deadline)
     except (requests.RequestException, KeyError, ValueError, IndexError, TypeError,
             RuntimeError, OSError, ArithmeticError) as exc:
         raise SatelliteServiceError("Scene retrieval failed. Retry or select a different acquisition.") from exc
+
+
+def read_item(item, lat, lon, radius, box, deadline):
+    props = item["properties"]
+    transform = Transformer.from_crs(4326, props.get("proj:epsg") or props["proj:code"], always_xy=True)
+    x,y = transform.transform(lon,lat)
+    size = round(2*radius/10)
+    centres = (np.arange(size)+.5-size/2)*10
+    east,north = np.meshgrid(x+centres, y-centres)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        bands = list(pool.map(lambda name: window(item,name,east,north,deadline), FILES))
+    return {**summarize(*bands), "scene":item["id"], "timestamp":props["datetime"],
+            "source":"Copernicus Sentinel-2 L2A via Earth Search", "bounds":box,
+            "lat":lat,"lon":lon,"radius_m":radius}

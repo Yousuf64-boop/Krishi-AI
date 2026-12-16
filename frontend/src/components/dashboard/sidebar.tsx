@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import {
+  Activity,
   ChartColumn,
   Bot,
   CloudSun,
@@ -29,6 +30,7 @@ const items = [
   { to: "/dashboard/disease", icon: Microscope, key: "disease" },
   { to: "/dashboard/market", icon: TrendingUp, key: "market" },
   { to: "/dashboard/assistant", icon: Bot, key: "assistant" },
+  { to: "/dashboard/connections", icon: Activity, key: "connections" },
   { to: "/dashboard/settings", icon: Settings, key: "settings" },
   { to: "/dashboard/profile", icon: User, key: "profile" },
 ] as const;
@@ -53,7 +55,7 @@ export function DashboardSidebar() {
               }`}
             >
               <Icon className="h-4 w-4" />
-              {key === "research" ? "Model evidence" : key === "farms" ? "Farm Workspace" : key === "ledger" ? "Farm Ledger" : t(`dashboard.${key}`)}
+              {key === "connections" ? "API connections" : key === "research" ? "Model evidence" : key === "farms" ? "Farm Workspace" : key === "ledger" ? "Farm Ledger" : t(`dashboard.${key}`)}
             </Link>
           );
         })}
@@ -89,7 +91,7 @@ export function MobileBottomNav() {
           </Link>
         );
       })}
-      <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium text-muted-foreground" aria-label="More dashboard modules"><Menu className="h-5 w-5"/>More</button></DropdownMenuTrigger><DropdownMenuContent align="end" side="top" className="max-h-[70dvh] overflow-y-auto">{items.filter(x=>!tabs.some(y=>y.to===x.to)).map(({to,key,icon:Icon})=><DropdownMenuItem key={to} asChild><Link to={to} className="flex gap-2"><Icon className="h-4 w-4"/>{key === "research" ? "Model evidence" : key === "farms" ? "Farm Workspace" : key === "ledger" ? "Farm Ledger" : t(`dashboard.${key}`)}</Link></DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
+      <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium text-muted-foreground" aria-label="More dashboard modules"><Menu className="h-5 w-5"/>More</button></DropdownMenuTrigger><DropdownMenuContent align="end" side="top" className="max-h-[70dvh] overflow-y-auto">{items.filter(x=>!tabs.some(y=>y.to===x.to)).map(({to,key,icon:Icon})=><DropdownMenuItem key={to} asChild><Link to={to} className="flex gap-2"><Icon className="h-4 w-4"/>{key === "connections" ? "API connections" : key === "research" ? "Model evidence" : key === "farms" ? "Farm Workspace" : key === "ledger" ? "Farm Ledger" : t(`dashboard.${key}`)}</Link></DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
     </nav>
   );
 }

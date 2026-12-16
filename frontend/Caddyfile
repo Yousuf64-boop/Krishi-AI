@@ -1,10 +1,19 @@
 {$SITE_ADDRESS::80} {
-    encode zstd gzip
+    @buffered not path /api/v1/assistant/stream
+    encode @buffered zstd gzip
     header {
         X-Content-Type-Options nosniff
         X-Frame-Options DENY
         Referrer-Policy strict-origin-when-cross-origin
-        Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
+        Permissions-Policy "camera=(), microphone=(self), geolocation=(self)"
+    }
+    handle /api/v1/assistant/stream {
+        request_body {
+            max_size 32KB
+        }
+        reverse_proxy api:8000 {
+            flush_interval -1
+        }
     }
     handle /api/* {
         request_body {

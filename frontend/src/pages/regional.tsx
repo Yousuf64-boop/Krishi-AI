@@ -1,3 +1,4 @@
+import {AnalysisResults, FarmInputs, type Ranking} from "@/components/dashboard/analysis";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Sprout } from "lucide-react";
@@ -7,13 +8,9 @@ import { Button } from "@/components/ui/button";
 import { api, API_BASE_URL } from "@/services/api";
 
 type Manifest = {rows:number; districts:number; classes:number; start:number; end:number; states:number};
-type Place = {key:string; state:string; district:string; seasons:string[]};
+type Place = {centre:number[];key:string; state:string; district:string; seasons:string[]};
 type Options = {locations:Place[]; ranges:Record<string,[number,number]>; manifest:Manifest};
 type Profile = {features:Record<string,number>; history:{year:number; crop:string}[]};
-type Ranking = {
-  inputs:{train_count:number; district:string; season:string}; leaders:Record<string,string>;
-  ranking:{name:string; confidence:number; forest:number; knn:number}[];
-};
 type Score = {accuracy:number; macro_f1:number; correct:number};
 type Test = {scores:Record<string,Score>; n:number; per_crop?:Record<string, Record<string,number>>};
 export type RegionalStudy = {manifest:Manifest; validation:{studies:Record<string,Test>}};
@@ -42,18 +39,21 @@ function Scenario({place,season,options}:{place:Place; season:string; options:Op
   const params={district:place.key,season};
   const profile=useQuery({queryKey:["regional-profile",place.key,season],staleTime:Infinity,
     queryFn:async()=>(await api.get<Profile>("/regional/profile",{params})).data});
-  const run=useMutation({mutationFn:async(features:Record<string,number>)=>
-    (await api.post<Ranking>("/regional/rank",{...params,features},{timeout:55000})).data,
+  const run=useMutation({mutationFn:async(payload:{features:Record<string,number>;analysis?:{farm:number|null;scan:number|null}})=>
+    (await api.post<Ranking>("/regional/rank",{...params,...payload},{timeout:85000})).data,
     onSuccess:()=>void client.invalidateQueries({queryKey:["history"]})});
   if(!profile.data) return <p role="status">{profile.error?.message||"Loading historical profile…"}</p>;
   const {features,history}=profile.data;
   const r=run.data;
-  return <div className="grid items-start gap-4 lg:grid-cols-2">
+  return <><div className="grid items-start gap-4 lg:grid-cols-2">
     <PanelCard title="Seasonal conditions" subtitle={"Defaults are medians of "+history.length+" recorded years in "+place.district+". Adjust them to explore a scenario."}>
       <form className="space-y-4" onChange={()=>{if(!run.isPending) run.reset()}} onSubmit={event=>{
         event.preventDefault();
         const form=new FormData(event.currentTarget);
-        run.mutate(Object.fromEntries(fields.map(([k])=>[k,Number(form.get(k))])));
+        const features=Object.fromEntries(fields.map(([k])=>[k,Number(form.get(k))]));
+        const full=((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement)?.value==="farm";
+        const analysis={farm:Number(form.get("farm"))||null,scan:Number(form.get("scan"))||null};
+        run.mutate(full?{features,analysis}:{features});
       }}>
         <div className="grid grid-cols-2 gap-3">{fields.map(([key,label])=>
           <label className="text-xs font-medium" key={key}>{label}
@@ -62,10 +62,12 @@ function Scenario({place,season,options}:{place:Place; season:string; options:Op
           </label>)}</div>
         <p className="text-xs text-muted-foreground">SoilGrids estimates · Total N {features.soil_total_n_g_kg_0_30cm.toFixed(2)} g/kg · Clay {features.soil_clay_pct_0_30cm.toFixed(1)}% · Sand {features.soil_sand_pct_0_30cm.toFixed(1)}%</p>
         <div className="flex flex-wrap gap-2">
-          <Button disabled={run.isPending} type="submit"><Sprout size={16}/>{run.isPending?"Fitting models…":"Rank crops"}</Button>
+          <Button disabled={run.isPending} type="submit" variant="outline">Rank crops</Button>
           <Button type="reset" variant="outline" disabled={run.isPending} onClick={()=>run.reset()}>Reset medians</Button>
         </div>
-        <p className="text-xs text-muted-foreground">The server fits the model on first use. Your ranking is saved in Farm Workspace.</p>
+        <FarmInputs disabled={run.isPending} centre={place.centre}/>
+        <Button value="farm" className="w-full" disabled={run.isPending} type="submit"><Sprout size={16}/>{run.isPending?"Analysing…":"Analyse farm"}</Button>
+        <p className="text-xs text-muted-foreground" role="status">{run.isPending?"Keep this page open. Satellite retrieval can take about a minute.":"Get crop comparison, SHAP explanations, field observations and a PDF. Results are saved in Farm Workspace."}</p>
         {run.error && <p role="alert" className="text-sm text-destructive">{run.error.message}</p>}
       </form>
     </PanelCard>
@@ -84,7 +86,7 @@ function Scenario({place,season,options}:{place:Place; season:string; options:Op
           <span className="block text-xs text-muted-foreground">{x.year}</span>{x.crop}
         </div>)}</div>}
     </PanelCard>
-  </div>;
+  </div>{r&&<AnalysisResults key={r.id} report={r}/>}</>;
 }
 
 export function RegionalPanel(){

@@ -11,7 +11,9 @@ from django_ratelimit.decorators import ratelimit
 from threadpoolctl import threadpool_limits
 
 from ..models import Recommendation
+from ..farm_analysis import resolve_context, collect, centres
 from ..workspace import authenticated, body, error
+from .explain import explain
 from .data import HERE, TABLE, FEATURES, SEASONS, load
 from .models import grouped, fit, matrix, scores, VOTE, RF, KNN
 
@@ -39,7 +41,7 @@ def catalog():
     rows = []
     for key, group in frame.groupby("district_key"):
         first = group.iloc[0]
-        rows.append(dict(key=key, state=first.state.title(), district=first.district,
+        rows.append(dict(key=key, state=first.state.title(), district=first.district, centre=centres()[key],
                          seasons=[s for s in SEASONS if s in group.season.values]))
     limits = {name:[float(frame[name].min()),float(frame[name].max())] for name in ADJUST}
     return {"locations":sorted(rows,key=lambda d:(d["state"],d["district"])),
@@ -108,6 +110,10 @@ def rank(request):
         if type(value) not in (float,int) or not lo <= value <= hi or not math.isfinite(value):
             return error(f"{name} must be between {lo} and {hi}.")
         features[name] = value
+    try:
+        context = resolve_context(request.user,key,query["analysis"]) if "analysis" in query else None
+    except ValueError as exc:
+        return error(str(exc))
     _, folds, mapping = archive()
     fold = mapping[key]
     row = rows.iloc[:1].copy()
@@ -117,14 +123,23 @@ def rank(request):
     with LOCK, threadpool_limits(limits=1):
         estimators = fold_model(fold)
         labels = estimators[0].classes_
-        results = {name:probs[0] for name,probs in scores(estimators,matrix(row)).items()}
-    order = np.argsort(-results[VOTE],kind="stable")[:5]
+        scenario = matrix(row)
+        results = {name:probs[0] for name,probs in scores(estimators,scenario).items()}
+        order = np.argsort(-results[VOTE],kind="stable")[:5]
+        order = order[results[VOTE][order] > 0]
+        # Reference rows come only from this fold's training districts.
+        reference = np.random.default_rng(42).choice(folds[fold][0],size=24,replace=False)
+        explanations = explain(estimators,scenario[0],matrix(archive()[0].iloc[reference]),order)
     ranking = [dict(name=labels[i], confidence=round(float(100*results[VOTE][i]),2),
-                    forest=round(float(100*results[RF][i]),2), knn=round(float(100*results[KNN][i]),2))
-               for i in order if results[VOTE][i]>0]
+                    forest=round(float(100*results[RF][i]),2), knn=round(float(100*results[KNN][i]),2),
+                    years_leading=int((rows.dominant_crop==labels[i]).sum()), years_observed=len(rows),
+                    shap=explanation)
+               for i,explanation in zip(order,explanations)]
     location = rows.iloc[0]
     inputs = dict(district_key=key, district=location.district, state=location.state.title(),
                   season=season, features=features, fold=fold+1, train_count=len(folds[fold][0]))
+    if context:
+        inputs["analysis"] = collect(request,context,inputs["state"])
     saved = Recommendation.objects.create(owner=request.user, inputs=inputs, results=ranking,
                                           model_version="regional-v1")
     return JsonResponse({"id":saved.pk,"inputs":inputs,"ranking":ranking,

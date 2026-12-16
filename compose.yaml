@@ -44,6 +44,8 @@ services:
       CDSE_CLIENT_ID: ${CDSE_CLIENT_ID:-}
       CDSE_CLIENT_SECRET: ${CDSE_CLIENT_SECRET:-}
       DISEASE_MODEL_PATH: /models/crop_leaf_diseases_vit.onnx
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-}
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       TRUST_CADDY_PROXY: "true"

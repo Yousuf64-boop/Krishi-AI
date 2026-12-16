@@ -30,6 +30,7 @@ from .views import (
 )
 
 from .regional import api as regional
+from . import farm_analysis, gemini, reports
 from . import workspace as w, providers as p, monitoring as m, ledger as l
 
 urlpatterns = [
@@ -46,6 +47,10 @@ urlpatterns = [
     path("history", w.history),
     path("ready", w.ready),
     path("assistant", w.assistant),
+    path("assistant/stream", gemini.chat),
+    path("connections", farm_analysis.connections),
+    path("satellite/history", farm_analysis.trend),
+    path("reports/<int:pk>.pdf", reports.report),
     # Core ML endpoints
     path("predict", predict, name="predict"),
     path("predict-live", predict_live, name="predict_live"),

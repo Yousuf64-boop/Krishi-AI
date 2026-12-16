@@ -1,0 +1,101 @@
+{
+  "series": [
+    {
+      "ndvi": 0.6849,
+      "min": 0.1892,
+      "max": 0.8733,
+      "valid_pixels": 1592,
+      "sample_pixels": 1600,
+      "valid_percent": 99.5,
+      "scene": "S2A_45QXF_20261106_0_L2A",
+      "timestamp": "2026-11-06T04:52:20.656000Z",
+      "source": "Copernicus Sentinel-2 L2A via Earth Search",
+      "lat": 23.185,
+      "lon": 88.215,
+      "radius_m": 200
+    },
+    {
+      "ndvi": 0.4115,
+      "min": 0.168,
+      "max": 0.7109,
+      "valid_pixels": 1600,
+      "sample_pixels": 1600,
+      "valid_percent": 100.0,
+      "scene": "S2C_45QXF_20261114_0_L2A",
+      "timestamp": "2026-11-14T04:52:12.631000Z",
+      "source": "Copernicus Sentinel-2 L2A via Earth Search",
+      "lat": 23.185,
+      "lon": 88.215,
+      "radius_m": 200
+    },
+    {
+      "ndvi": 0.2641,
+      "min": 0.0016,
+      "max": 0.5845,
+      "valid_pixels": 1600,
+      "sample_pixels": 1600,
+      "valid_percent": 100.0,
+      "scene": "S2C_45QXF_20261124_0_L2A",
+      "timestamp": "2026-11-24T04:52:14.153000Z",
+      "source": "Copernicus Sentinel-2 L2A via Earth Search",
+      "lat": 23.185,
+      "lon": 88.215,
+      "radius_m": 200
+    },
+    {
+      "ndvi": 0.3024,
+      "min": 0.0213,
+      "max": 0.6643,
+      "valid_pixels": 1600,
+      "sample_pixels": 1600,
+      "valid_percent": 100.0,
+      "scene": "S2A_45QXF_20261126_0_L2A",
+      "timestamp": "2026-11-26T04:52:19.802000Z",
+      "source": "Copernicus Sentinel-2 L2A via Earth Search",
+      "lat": 23.185,
+      "lon": 88.215,
+      "radius_m": 200
+    },
+    {
+      "ndvi": 0.3494,
+      "min": -0.1561,
+      "max": 0.8119,
+      "valid_pixels": 1600,
+      "sample_pixels": 1600,
+      "valid_percent": 100.0,
+      "scene": "S2C_45QXF_20261204_0_L2A",
+      "timestamp": "2026-12-04T04:52:14.274000Z",
+      "source": "Copernicus Sentinel-2 L2A via Earth Search",
+      "lat": 23.185,
+      "lon": 88.215,
+      "radius_m": 200
+    },
+    {
+      "ndvi": 0.3032,
+      "min": -0.1096,
+      "max": 0.726,
+      "valid_pixels": 1600,
+      "sample_pixels": 1600,
+      "valid_percent": 100.0,
+      "scene": "S2B_45QXF_20261209_0_L2A",
+      "timestamp": "2026-12-09T04:52:17.404000Z",
+      "source": "Copernicus Sentinel-2 L2A via Earth Search",
+      "lat": 23.185,
+      "lon": 88.215,
+      "radius_m": 200
+    }
+  ],
+  "from": "2026-11-04",
+  "to": "2026-12-15",
+  "masked": 0,
+  "failed": 0,
+  "empty": 0,
+  "bounds": [
+    88.21304553174797,
+    23.183203377650017,
+    88.21695446825204,
+    23.18679662234998
+  ],
+  "change": -0.0462,
+  "archived": true
+}

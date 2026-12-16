@@ -5,7 +5,7 @@
 
 KrishiAI is an agricultural decision support application for India. Choose a district and season, adjust the soil and weather assumptions, and see which crops historically occupied the most planted area under similar conditions. You can also inspect satellite imagery, screen leaf photos and keep field records in one dashboard.
 
-**Version 2.5** uses 34,344 district–year–season observations from 651 districts, covering 59 crop labels and six seasons between 1997 and 2014. The regional model estimates historical planting patterns. A high score does not establish that a crop will thrive on a particular farm.
+**Version 2.6** uses 34,344 district–year–season observations from 651 districts, covering 59 crop labels and six seasons between 1997 and 2014. The regional model estimates historical planting patterns. A high score does not establish that a crop will thrive on a particular farm.
 
 ## Run locally
 
@@ -33,7 +33,25 @@ python3 demo.py
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173) when Vite starts and register a local account. Press **Ctrl+C** to stop both servers.
 
-The [launcher](demo.py) creates a Python environment in `.demo/`, installs dependencies, prepares SQLite, downloads and verifies the leaf model, then starts Django and Vite. After a dependency update, append `--setup` to the launcher command. Keep this development setup on your own computer.
+The [launcher](demo.py) creates a Python environment in `.demo/`, installs dependencies, prepares SQLite, downloads and verifies the leaf model, then starts Django and Vite. The launcher checks for dependency changes automatically. Use `py -3.12 demo.py --setup` on Windows to force a refresh. Keep this development setup on your own computer.
+
+## Upgrading an existing installation
+
+Stop the launcher, update the checkout and keep your existing database and private environment file. The new PDF renderer uses ReportLab. No database migration is needed for the 2.6 changes.
+
+```powershell
+git pull --ff-only
+py -3.12 demo.py --setup
+```
+
+For Gemini, add the following lines to **`backend/krishiai_backend/.env`** before starting the launcher. Replace the placeholder locally. Docker Compose users should edit **`.env`** at the repository root and run `docker compose up -d --build`.
+
+```dotenv
+GEMINI_API_KEY=your_private_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+Set the model ID to a supported text model available to your project. Never commit your key or put it in a `VITE_` variable. You can leave `OLLAMA_MODEL` blank. Open **API connections → Check all** to see which providers are configured and which respond. The Gemini check reads model metadata. Send a short message in **AI Assistant → Gemini** to test generation and quota.
 
 ## Try the demo
 
@@ -41,6 +59,23 @@ The [launcher](demo.py) creates a Python environment in `.demo/`, installs depen
 2. Click **Rank crops**. The first request may take a few seconds while the server fits the models. Switch to **Rabi**, leave its new medians in place and repeat.
 3. Ask **KrishiBot** “Why that crop?” to see how the models contributed to your latest ranking.
 4. Open **Model evidence** and switch from **Random rows** to **Unseen districts**. Select a crop to inspect its recall. Use **Download CSV** to examine the underlying records.
+
+### One-click analysis
+
+1. Under **Crop Recommendation → Regional model**, choose a district and season. Pick a saved field in that district or use the displayed district reference point. Attach a saved leaf screen if relevant.
+2. Click **Analyse farm**. The app saves the ranking with available weather, SoilGrids surface pH, Sentinel-2 history, state market prices and the selected leaf result. The location goes to the relevant data providers. Missing feeds are labelled. Current observations do not replace the historical seasonal inputs.
+3. In **Compare ranked crops**, change either crop to compare its combined score, both component models and the recorded years it led. Expand **Show all contributions** for the SHAP breakdown.
+4. **Download PDF** saves the ranking and top-crop explanation. An integrated analysis adds a second page of field observations. Re-download from **Farm Workspace → Recommendation history**. Reports use the original saved data. Re-run pre-2.6 rankings to create reports.
+
+For a fast offline demonstration, **Rank crops** skips provider requests. **Satellite Monitoring** includes a separate six-observation West Bengal example. For fresh history, select a point on the map and click **Load selected area history**. No Copernicus credentials are required for this path.
+
+### Voice and chat
+
+Choose **AI Assistant → Gemini** and select English, বাংলা or हिन्दी. Press the microphone, speak, review the transcript and send. Click **Read aloud** on a reply. Use localhost or HTTPS and allow microphone access. Speech recognition, language availability and voices depend on the browser and device. Browser speech services may process audio online. Typing is always available.
+
+Gemini streams replies through Django. Only your question and up to three previous completed Gemini exchanges in the selected language are sent as conversation context. Avoid sensitive details. **Farm records** answers account questions in English using Django, separate from Gemini. Review generated guidance with an agricultural professional.
+
+### Example scores
 
 With the bundled data and default inputs, the Nadia example gives these results.
 
@@ -68,6 +103,8 @@ An 80-tree Random Forest and a distance-weighted 17-neighbour classifier produce
 
 **Why the split matters.** Random splits allow the same district to appear in training and testing. Holding out whole districts reduced accuracy by 11.93 percentage points. Accuracy also gives common crops more influence. When each crop counted equally, macro F1 was 25.43% on unseen districts, and the model missed every example of 25 of the 59 labels.
 
+**How the scores are explained.** [Permutation SHAP](backend/krishiai_backend/predictor/regional/explain.py) estimates contributions for the combined vote of both classifiers. It uses 24 reproducible training examples from the same fold, one random feature order and its reverse for each example, and groups all season indicators together. The reference score plus the 13 effects in percentage points equals the scenario score before rounding. Correlated features and the sampled background affect the estimates. A contribution describes model behaviour and cannot establish cause and effect.
+
 The time test uses observed seasonal weather. Pre-sowing forecasts and farm-level outcomes still need separate evaluation.
 
 [Data preparation and sources](REGIONAL-DATA.md) · [Validation results by crop](backend/krishiai_backend/predictor/regional/validation.json) · [Feature list and checksums](backend/krishiai_backend/predictor/regional/manifest.json)
@@ -84,7 +121,7 @@ The two datasets answer different questions. The regional table lacks phosphorus
 | --- | --- | --- |
 | Satellite Monitoring | Select a location and compare two Sentinel-2 acquisitions using the Normalized Difference Vegetation Index (NDVI). | Grey cells are masked. Greenness alone cannot establish disease, moisture stress or yield. |
 | Disease Detection | Upload a single rice, wheat, maize or potato leaf as JPEG, PNG or WebP, up to 5 MB. The Vision Transformer runs locally on the CPU. | Screening has limited class coverage. The app saves results and discards the photo after processing. |
-| KrishiBot | Ask about your latest crop ranking, leaf scan, pending tasks or last live satellite scene. | Account lookups run in Django. Optional local AI summaries cover selected general guidance. |
+| KrishiBot | Ask about your latest crop ranking, leaf scan, pending tasks or last live satellite scene. | Account lookups run in Django. Gemini supports streamed conversation in three languages. Local summaries are optional. |
 | Farm Workspace | Register fields, schedule tasks, compare profit scenarios and export rankings. | Task dates appear in the dashboard. Push reminders are unavailable. |
 | Farm Ledger | Record income and expenses in INR, filter by date and export transactions. | Cash flow excludes unpaid amounts, inventory and depreciation. |
 | Weather, Soil Health and Market Prices | Inspect forecasts, mapped soil pH and dated market records when providers are available. | Check dates and coverage before using observations. Soil pH is a mapped estimate. |
@@ -93,7 +130,7 @@ The two datasets answer different questions. The regional table lacks phosphorus
 
 On mobile, open **More** to reach the ledger, monitoring and research pages. Some interface text is available in Bengali and Hindi. The new regional views use English.
 
-For a presentation without reliable internet, rehearse once online. The regional CSV, model evidence, two saved Sentinel-2 scenes, installed leaf model and saved account records remain available locally. Fresh satellite imagery, map tiles and provider requests need a connection.
+For a presentation without reliable internet, rehearse once online. The regional CSV, model evidence, two saved Sentinel-2 scenes, a dated six-week series, installed leaf model and saved account records remain available locally. Fresh satellite imagery, map tiles and provider requests need a connection.
 
 ## Architecture
 
@@ -109,6 +146,7 @@ flowchart TD
   Monitor --> Leaf["ONNX leaf model"]
   Account --> DB["SQLite or PostgreSQL"]
   Bot --> Notes["Account lookups and crop notes"]
+  Bot -.-> Gemini["Opt-in Gemini chat"]
   Bot -.-> Ollama["Optional local Ollama"]
 ```
 
@@ -128,8 +166,9 @@ For the local launcher, copy [the backend environment template](backend/krishiai
 
 | Service | Configuration |
 | --- | --- |
-| Single Sentinel-2 scenes | Earth Search uses public imagery without a key. A live request sends the selected bounding box to the catalogue. |
-| Weekly NDVI trend | Set `CDSE_CLIENT_ID` and `CDSE_CLIENT_SECRET` for the Copernicus Statistical API. |
+| Sentinel-2 scenes and six-week history | Earth Search uses public imagery without a key. A live request sends the selected bounding box to the catalogue. |
+| Gemini | Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL` on the server. |
+| Optional Copernicus weekly mosaics | Set `CDSE_CLIENT_ID` and `CDSE_CLIENT_SECRET` for the Copernicus Statistical API. |
 | Weather | Set `OPENWEATHER_API_KEY` for current conditions and forecasts. |
 | Market prices | Set `DATA_GOV_API_KEY` and `DATA_GOV_RESOURCE_ID` for the daily mandi price resource. |
 | Leaf screening | The launcher verifies the ONNX checkpoint. If download fails, restart online to retry. Other local modules remain usable. |
@@ -238,7 +277,11 @@ The base path is `/api/v1`. Browser clients use Django session cookies. Fetch `G
 | GET | `/regional/options`, `/regional/profile`, `/regional/data.csv` | District choices, historical features and training CSV |
 | POST | `/regional/rank`, `/crops/recommend` | Regional ranking and NPK benchmark, respectively |
 | GET | `/research`, `/history` | Evaluation results and recent user rankings |
-| GET | `/satellite/scene`, `/satellite` | Individual acquisitions and weekly statistics |
+| GET | `/satellite/scene`, `/satellite/history` | Public scenes and six-week history. Choose `lat`, `lon`, `radius` in metres or `sample=1` |
+| GET | `/satellite` | Optional Copernicus weekly statistics |
+| GET | `/reports/{id}.pdf` | Download the signed-in user's saved regional report |
+| GET / POST | `/connections` | Configuration flags or an on-demand check using a `service` name |
+| POST | `/assistant/stream` | Gemini chat with `question`, `language` and optional alternating `history` strings. Returns newline-delimited JSON |
 | GET | `/disease/status`, `/disease/history` | Leaf model readiness and saved results |
 | POST | `/disease/predict` | Multipart fields `image` and `crop` |
 | GET | `/weather`, `/soil`, `/market/prices` | Provider data |
@@ -249,7 +292,9 @@ The base path is `/api/v1`. Browser clients use Django session cookies. Fetch `G
 
 Each field supports up to 2,000 ledger entries. Use inclusive `start` and `end` dates in `YYYY-MM-DD` format. For new entries, send `date`, `kind`, `category`, a positive INR `amount` with at most two decimal places, and an optional `note`. See [allowed categories](backend/krishiai_backend/predictor/ledger_core.py). The server blocks deletion of fields with financial records. Export the ledger before removing entries.
 
-For example, send this JSON body to `POST /api/v1/regional/rank` after signing in to rank crops for Nadia using 1,000 mm of seasonal rainfall.
+Add `"analysis": {}` to use the district reference point or `"analysis": {"farm": 3, "scan": 7}` with your own saved IDs for the full report. Omit `analysis` for ranking alone.
+
+Send this JSON body to `POST /api/v1/regional/rank` after signing in to rank crops for Nadia using 1,000 mm of seasonal rainfall.
 
 ```json
 {

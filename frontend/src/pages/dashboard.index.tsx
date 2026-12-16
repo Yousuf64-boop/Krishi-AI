@@ -10,7 +10,7 @@ import { fadeUp, stagger } from "@/lib/motion";
 import { isApiConfigured } from "@/services/api";
 import { weatherService } from "@/services/weather";
 import { soilService } from "@/services/soil";
-import { satelliteService } from "@/services/satellite";
+import { getTrend } from "@/components/satellite/history";
 
 function greeting(t: (k: string) => string) {
   const h = new Date().getHours();
@@ -39,14 +39,15 @@ function Overview() {
     staleTime: 10 * 60_000,
   });
 
-  const { data: satellite } = useQuery({
-    queryKey: ["satellite", current?.lat, current?.lon, 100],
-    queryFn: () => satelliteService.getByCoords(current!.lat, current!.lon),
+  const { data: trend, isFetching: reading } = useQuery({
+    queryKey: ["ndvi-history",false,current?.lat,current?.lon,100],
+    queryFn: ({signal}) => getTrend(current!.lat, current!.lon, 100,false,signal),
     enabled,
     staleTime: 30 * 60_000,
     retry: false,
   });
 
+  const satellite=trend?.series.at(-1);
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <PageHeader
@@ -68,8 +69,8 @@ function Overview() {
         </div>
       )}
 
-      <div className="mb-5 rounded-2xl border border-border bg-card p-4 flex flex-wrap items-center justify-between gap-3"><div><strong>Farm Workspace</strong><p className="text-sm text-muted-foreground">Manage fields, plan tasks, review predictions and estimate profit.</p></div><Link to="/dashboard/farms" className="rounded-full gradient-primary px-4 py-2 text-primary-foreground">Open workspace →</Link></div>
-      <p className="mb-4 text-sm text-muted-foreground">SoilGrids pH is modeled, not measured. Satellite NDVI requires Copernicus credentials and usable imagery. Weather requires provider setup.</p>
+      <div className="mb-5 rounded-2xl border border-border bg-card p-4 flex flex-wrap items-center justify-between gap-3"><div><strong>Farm Workspace</strong><p className="text-sm text-muted-foreground">Manage fields, plan tasks, review predictions and estimate profit.</p></div><Link to="/dashboard/farms" className="rounded-full gradient-primary px-4 py-2 text-primary-foreground">Open workspace →</Link><Link to="/dashboard/crops" className="rounded-full border px-4 py-2 text-sm font-medium">Analyse farm →</Link></div>
+      <p className="mb-4 text-sm text-muted-foreground">SoilGrids pH is modeled, not measured. Sentinel-2 history uses public imagery and requires clear land pixels. Weather requires provider setup.</p>
       <motion.div variants={stagger} initial="hidden" animate="show" className="grid gap-4 lg:grid-cols-3">
         <motion.div variants={fadeUp} className="lg:col-span-2 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -92,7 +93,7 @@ function Overview() {
               label="NDVI"
               value={satellite ? satellite.ndvi.toFixed(2) : "–"}
               icon={<Satellite className="h-5 w-5 text-secondary" />}
-              hint={satellite ? satellite.vegetation_status : "—"}
+              hint={satellite?.timestamp.slice(0,10) ?? (reading?"Reading scenes…":"—")}
             />
             <StatCard
               label="Best Crop"
@@ -130,6 +131,7 @@ function Overview() {
           <PanelCard title="Quick links">
             <ul className="divide-y divide-border text-sm">
               {[
+                { label: "API connections →", to: "/dashboard/connections" },
                 { label: "Crop Recommendation →", to: "/dashboard/crops" },
                 { label: "Model evidence →", to: "/dashboard/research" },
                 { label: "Soil Health →", to: "/dashboard/soil" },

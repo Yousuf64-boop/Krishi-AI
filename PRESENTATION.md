@@ -1,4 +1,4 @@
-# KrishiAI 2.5 | Presentation guide
+# KrishiAI 2.6 | Presentation guide
 
 ## Rehearse once online
 
@@ -16,7 +16,7 @@ If Hugging Face is unavailable, the launcher allows the other modules to run. Re
 
 ## Start with the regional crop model
 
-Open Crop Recommendation → Regional model. Select West Bengal → Nadia → Kharif and show the recorded crops. Click Rank crops to fit the forest and KNN on other districts. Change the season to Rabi and repeat. Use Download CSV for the 34,344-row table. Ask KrishiBot “Why that crop?” to see both component scores.
+Open Crop Recommendation → Regional model. Select West Bengal → Nadia → Kharif and show the recorded crops. Click Rank crops to fit the forest and KNN on other districts. Click **Analyse farm** to include field observations. Change the second comparison crop, expand its contributions and download the PDF. Explain that the baseline plus estimated SHAP contributions gives the combined score. Live conditions are shown separately because a daily reading cannot replace a seasonal average. Change the season to Rabi and repeat. Use Download CSV for the 34,344-row table. Ask KrishiBot “Why that crop?” to see both component scores.
 
 In Model evidence, switch between random rows, unseen districts, unseen states and later years. Explain that unseen districts gave 68.30% accuracy and 25.43% macro F1. Show the lower recall for infrequent labels. The model estimates which crop historically occupied the most area. It cannot guarantee suitability or yield. See [data sources and split definitions](REGIONAL-DATA.md).
 
@@ -24,7 +24,7 @@ In Model evidence, switch between random rows, unseen districts, unseen states a
 
 1. **Model evidence** — click Random Forest, then Soft vote. On the random test the vote got one additional case right. Across five folds Random Forest led. On the wettest examples Extra Trees led. Show the error pairs and the shuffled-label check. Explain why the choice of test matters.
 2. **Crop Recommendation → NPK benchmark** — choose each ranker with identical example values. Use N 90, P 42, K 43, pH 6.5, temperature 21, humidity 82 and rainfall 200. Treat these as classroom inputs. Open KrishiBot and choose “My latest recommendation” and “Why that crop?” to compare recorded values with benchmark ranges.
-3. **Satellite Monitoring** — switch between two saved Sentinel-2 acquisitions. For a live request select a point on the map and click “Retrieve selected area”. The service sends the bounding box to Earth Search and reads public satellite tiles. The older acquisition may be cloudy. The separate weekly trend requires Copernicus credentials. “My last NDVI” in chat uses only a successful live retrieval from this session.
+3. **Satellite Monitoring** — switch between two saved Sentinel-2 acquisitions. For a live request select a point on the map and click “Retrieve selected area”. The service sends the bounding box to Earth Search and reads public satellite tiles. The older acquisition may be cloudy. Use **Load selected area history** for six weeks of keyless NDVI. Only the optional weekly mosaics need Copernicus credentials. “My last NDVI” in chat uses only a successful live retrieval from this session.
 4. **Disease Detection** — confirm “Model ready”, select a supported crop and upload a clear JPEG, PNG or WebP photo you have permission to use. Ask KrishiBot “My leaf scan”. Show the maize failure case in Model evidence and explain the decision to withhold specific disease labels.
 5. **West Bengal archive** — choose a district and season at the bottom of Model evidence. These historical data measure planted area. This earlier study uses the same underlying area source. Its observations must not be counted twice. Export the results as JSON for reviewers.
 
@@ -75,5 +75,8 @@ python backend/krishiai_backend/predictor/evaluate_leaves.py /path/to/test-00000
 The evaluation uses all 771 maize photos in this test split before the display guard. Possible overlap with upstream training data prevents claims of independent accuracy. All 574 in-scope images matched. Of 197 unsupported northern leaf blight photos, 194 were labelled gray leaf spot and 3 common rust. The app now withholds specific maize disease names and alternative scores, including in old scan history. Other unsupported conditions may also be misclassified. No claim of treatment guidance, field validation or performance on other crops.
 
 ### KrishiBot
+
+Choose **Gemini** to demonstrate streaming answers in English, Bengali or Hindi. Set the server key in advance and test a real question after checking model access in **API connections**. Try “কম এনডিভিআই মানে কী?” or “कम एनडीवीआई का क्या मतलब है?” Review the transcript before sending. Use **Read aloud** if a matching voice is available. Saved farm details are kept separate from the Gemini conversation.
+
 
 The default assistant retrieves the signed-in user's latest ranking, benchmark ranges, leaf result, pending tasks or last retrieved session scene. It labels sources and has no write actions. For optional local summaries, start Ollama and set OLLAMA_MODEL to an installed model name before starting Django. OLLAMA_URL defaults to http://127.0.0.1:11434 for local development and http://host.docker.internal:11434 for Docker Desktop. Use only a trusted local server. Only general guide and crop-rule questions go to this service, together with the reference. Private account lookups stay in Django. Review the displayed original reference. If generation is unavailable, the reference remains available. This is a limited assistant, not a general agronomy expert.

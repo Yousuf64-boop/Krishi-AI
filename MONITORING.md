@@ -1,3 +1,11 @@
+# Sentinel-2 history in 2.6
+
+Open **Satellite Monitoring** and choose **Load selected area history** after selecting a point. The authenticated endpoint `GET /api/v1/satellite/history?lat=23.185&lon=88.215&radius=200` uses public Earth Search and Sentinel-2 L2A assets. No OAuth token is needed. Radius is half the side of a square in metres (50–500).
+
+The last 42 complete UTC days are split into six seven-day windows. Among the first 100 matching items, the service selects the scene with the lowest tile cloud estimate per window, breaking ties in favour of the newest. Tile cloud cover may differ from conditions at the field. The reader calculates mean pixel NDVI from red and near-infrared reflectance over valid land. It applies the same quality thresholds as individual scenes. Missing, masked or failed windows stay empty. Change is the difference between the two most recent valid observations, which can be more than a week apart. These are individual acquisitions. The optional Copernicus API below aggregates weekly mosaics.
+
+The [saved West Bengal example](backend/krishiai_backend/predictor/data/sentinel_history.json) contains modified Copernicus Sentinel data (2026) via [Earth Search](https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a). It covers 4 November through 15 December 2026, including scene IDs, UTC times and valid fractions. Use `sample=1` to read it offline. Live requests never substitute archived readings.
+
 # Monitoring in 2.4
 
 [Single-acquisition NDVI and the leaf evaluation](PRESENTATION.md) supplement the weekly service documented below. No key is needed for individual Earth Search scenes. The two saved scenes are explicitly labelled. Weekly mosaics still require OAuth. Maize disease names are withheld after testing identified unreliable results for unsupported blight. The model download now checks the exact SHA-256 digest.

@@ -93,6 +93,11 @@ def build():
     crops = fetch(names[1], args.crops)
     df, removed = prepare(joined, crops)
     csv = df.to_csv(index=False, lineterminator="\n").encode()
+    # Keep the approximate sampling points out of the model features.
+    keys = set(df.district_key)
+    centres = {r.district_key: [round(r.centroid_lat, 5), round(r.centroid_lon, 5)]
+               for r in joined.drop_duplicates("district_key").itertuples() if r.district_key in keys}
+    (HERE/"centres.json").write_text(json.dumps(centres, indent=1, sort_keys=True, allow_nan=False)+"\n")
     TABLE.write_bytes(csv)
     stats = dict(revision=REV, input_sha256=SOURCES, crop_records=len(crops), joined=len(joined),
                  exclusions=removed, rows=len(df), classes=int(df.dominant_crop.nunique()),

@@ -39,10 +39,12 @@ def main():
                OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
     marker = HOME / "installed"
     vite = APP / "node_modules/vite/bin/vite.js"
-    if args.setup or not marker.exists() or not vite.is_file():
+    signature = hashlib.sha256((API.parent / "requirements.txt").read_bytes()
+                               + (APP / "package-lock.json").read_bytes()).hexdigest()
+    if args.setup or not marker.exists() or marker.read_text().strip() != signature or not vite.is_file():
         subprocess.run([PYTHON,"-m","pip","install","-r",API.parent/"requirements.txt"],check=True,env=env)
         subprocess.run([npm,"ci","--no-audit","--no-fund"],cwd=APP,check=True)
-        marker.touch()
+        marker.write_text(signature)
     if not MODEL.exists() or hashlib.sha256(MODEL.read_bytes()).hexdigest() != DIGEST:
         if MODEL.exists():
             sys.exit("Unexpected .demo/leaf.onnx checksum. Move it aside and retry.")

@@ -29,6 +29,9 @@ def weather(request):
     if getattr(request,'limited',False): return fail('Too many provider requests.',429)
     try: lat,lon=coords(request)
     except (ValueError,TypeError): return fail('Valid latitude and longitude required.',400)
+    return weather_at(lat,lon)
+
+def weather_at(lat,lon):
     key=os.getenv('OPENWEATHER_API_KEY')
     if not key: return fail('Weather provider is not configured. Set OPENWEATHER_API_KEY on the server.')
     def load():
@@ -41,7 +44,7 @@ def weather(request):
         for x in f['list']:groups[dt(x['dt']).date().isoformat()].append(x)
         forecast=[{'time':dt(x['dt']).strftime('%d %b %H:%M'),'temp':x['main']['temp'],'rain':x.get('rain',{}).get('3h',0)} for x in f['list'][:8]]
         daily=[{'date':day,'min':min(x['main']['temp_min'] for x in xs),'max':max(x['main']['temp_max'] for x in xs),'rain':round(sum(x.get('rain',{}).get('3h',0) for x in xs),2),'condition':xs[0]['weather'][0]['description']} for day,xs in groups.items()]
-        return {'source':'OpenWeather current and 3-hour forecast','current':{'temp':c['main']['temp'],'feels_like':c['main']['feels_like'],'humidity':c['main']['humidity'],'pressure':c['main']['pressure'],'wind_speed':round(c['wind']['speed']*3.6,1),'rain_probability':round(f['list'][0].get('pop',0)*100),'clouds':c['clouds']['all'],'visibility':c.get('visibility',0)/1000 if 'visibility' in c else None,'uv_index':None,'aqi':None,'sunrise':dt(c['sys']['sunrise']).strftime('%H:%M'),'sunset':dt(c['sys']['sunset']).strftime('%H:%M'),'condition':c['weather'][0]['description']},'hourly':forecast,'daily':daily}
+        return {'observed_at':dt(c['dt']).isoformat(),'source':'OpenWeather current and 3-hour forecast','current':{'temp':c['main']['temp'],'feels_like':c['main']['feels_like'],'humidity':c['main']['humidity'],'pressure':c['main']['pressure'],'wind_speed':round(c['wind']['speed']*3.6,1),'rain_probability':round(f['list'][0].get('pop',0)*100),'clouds':c['clouds']['all'],'visibility':c.get('visibility',0)/1000 if 'visibility' in c else None,'uv_index':None,'aqi':None,'sunrise':dt(c['sys']['sunrise']).strftime('%H:%M'),'sunset':dt(c['sys']['sunset']).strftime('%H:%M'),'condition':c['weather'][0]['description']},'hourly':forecast,'daily':daily}
     try:return JsonResponse(cached(f'weather:{lat:.3f}:{lon:.3f}',600,load))
     except (requests.RequestException,KeyError,ValueError,TypeError,IndexError):return fail('Weather provider unavailable. No forecast has been fabricated.',502)
 
@@ -52,6 +55,9 @@ def soil(request):
     if getattr(request,'limited',False): return fail('Too many provider requests.',429)
     try: lat,lon=coords(request)
     except (ValueError,TypeError): return fail('Valid latitude and longitude required.',400)
+    return soil_at(lat,lon)
+
+def soil_at(lat,lon):
     raw=cached(f'soil:{lat:.3f}:{lon:.3f}',3600,lambda:get_soil_data(lat,lon))
     if raw.get('status')!='ok':return fail('SoilGrids pH estimate unavailable. Use a measured soil test.',502)
     return JsonResponse({'ph':raw['pH'],'source':'SoilGrids modeled pH estimate; not a laboratory measurement'})
@@ -61,9 +67,11 @@ def soil(request):
 @ratelimit(key='user',rate='20/m',method='GET',block=False)
 def market(request):
     if getattr(request,'limited',False): return fail('Too many provider requests.',429)
+    return market_for(request.GET.get('state','').strip()[:80])
+
+def market_for(state):
     key=os.getenv('DATA_GOV_API_KEY');resource=os.getenv('DATA_GOV_RESOURCE_ID')
     if not key or not resource:return fail('Market feed not configured. Set DATA_GOV_API_KEY and DATA_GOV_RESOURCE_ID.')
-    state=request.GET.get('state','').strip()[:80]
     def load():
         params={'api-key':key,'format':'json','limit':100}
         if state:params['filters[state]']=state
@@ -71,8 +79,10 @@ def market(request):
         rows=[]
         for x in r.json()['records']:
             d={k.lower():v for k,v in x.items()}
-            try: price=float(d['modal_price']); assert math.isfinite(price) and price>=0
-            except (KeyError,ValueError,TypeError,AssertionError):continue
+            try:
+                price=float(d['modal_price'])
+                if not math.isfinite(price) or price<0: continue
+            except (KeyError,ValueError,TypeError):continue
             rows.append({'crop':d.get('commodity','Unknown'),'market':d.get('market',''),'state':d.get('state',''),'date':d.get('arrival_date',''),'price':price,'variety':d.get('variety','')})
         return rows
     try:return JsonResponse(cached('market:'+state.lower(),900,load),safe=False)

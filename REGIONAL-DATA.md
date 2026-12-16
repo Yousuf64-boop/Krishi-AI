@@ -74,3 +74,7 @@ For offline preparation, supply the source files with `--joined` and `--crops`. 
 ## Dashboard API
 
 Signed-in users can GET `/api/v1/regional/options`, `/api/v1/regional/profile?district=19_336&season=Kharif` and `/api/v1/regional/data.csv`. POST `/api/v1/regional/rank` with a CSRF token and JSON like `{"district":"19_336","season":"Kharif","features":{"rainfall_mm":1000}}`. User overrides are restricted to rainfall, humidity, temperature and soil pH within the dataset bounds. Other features take the district-season median. Farm Workspace saves each result with its inputs and model version. KrishiBot can explain how the two component scores contributed to the leader.
+
+## District reference points
+
+The 2.6 build also writes [centres.json](backend/krishiai_backend/predictor/regional/centres.json) from the same pinned CC BY 4.0 joined dataset by priyanshupriyank04. It takes the first recorded centroid for each retained district and rounds latitude and longitude to five decimals. The points provide approximate sampling locations for optional external observations. They are excluded from model fitting and do not identify individual farms.
