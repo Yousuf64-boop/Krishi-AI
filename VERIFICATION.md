@@ -1,6 +1,8 @@
 # KrishiAI 2.6 verification
 
-- Django checks, migration drift check and 74 tests passed with Python 3.12. TypeScript and the Vite production build passed. The development cache warning and large bundle warning remain.
+- Recomputed the geographic validation folds and history backtest on the 34,344-row archive. Verified that future labels and weather cannot enter history-mode predictions. Checked both 300-tree rankings, SHAP sums, PDF downloads, mobile results and the assistant in the regional tests or Chromium. Earlier versioned reports remain readable.
+
+- Django checks, migration drift check and 77 tests passed with Python 3.12. TypeScript and the Vite production build passed. The development cache warning and large bundle warning remain.
 - In Chromium, registered a test account, ran the default Nadia Kharif analysis, changed comparison crops, expanded SHAP contributions and downloaded the two-page PDF. Checked history, archived imagery, local assistant queries, API checks and mobile layouts at 390 pixels.
 - Live keyless Earth Search returned six usable Sentinel-2 observations for the Nadia reference point and the West Bengal demonstration point. SoilGrids returned a surface pH estimate. Results depend on date, network and cloud cover.
 - Tested missing credentials, mock Gemini streams, quota errors, interrupted responses and browser speech controls with simulated recognition and playback for all three language codes. Real Google generation, an actual microphone and installed voices, authenticated weather, mandi and Copernicus requests, and native Windows startup still need device or account verification.

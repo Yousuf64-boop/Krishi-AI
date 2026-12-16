@@ -11,6 +11,7 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen.canvas import Canvas
 
 from .models import Recommendation
+from .regional.models import REGIONAL_VERSIONS
 from .workspace import authenticated, error
 
 INK = "#12382e"
@@ -99,10 +100,14 @@ def render(row):
         )
         for x, v in zip([47, 214, 295, 370, 460], values):
             label(x, y, v, 10, i == 0 or x == 370, width=155 if x == 47 else 89)
+    prior = data.get("last_leader")
+    context = (f"Previous area leader: {prior['crop']} ({prior['year']})"
+               if prior else "Selected district excluded from training")
+    label(38, 414, f"{data['train_count']:,} training rows   /   {context}", 10, False, MUTED)
     label(
         38,
-        421,
-        f"Training rows: {data['train_count']:,}   /   Selected district excluded   /   2 parts forest to 1 part KNN",
+        430,
+        f"{data.get('trees',80)} trees   /   KNN with {data.get('neighbours',17)} neighbours   /   2 parts forest to 1 part KNN",
         10,
         False,
         MUTED,
@@ -255,7 +260,7 @@ def render(row):
 @never_cache
 def report(request, pk):
     row = Recommendation.objects.filter(
-        pk=pk, owner=request.user, model_version="regional-v1"
+        pk=pk, owner=request.user, model_version__in=REGIONAL_VERSIONS
     ).first()
     if not row or not row.results or "shap" not in row.results[0]:
         return error("No report available. Run a new regional analysis.", 404)

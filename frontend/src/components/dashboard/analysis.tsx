@@ -30,7 +30,15 @@ type Snapshot = {
 };
 export type Ranking = {
   id: number;
-  inputs: { train_count: number; district: string; season: string; analysis?: Snapshot };
+  inputs: {
+    train_count: number;
+    district: string;
+    season: string;
+    trees: number;
+    neighbours: number;
+    last_leader?: { year: number; crop: string };
+    analysis?: Snapshot;
+  };
   ranking: Crop[];
 };
 const selectStyle = "mt-1 w-full min-w-0 rounded-lg border bg-background p-2 text-sm";

@@ -56,9 +56,9 @@ Set the model ID to a supported text model available to your project. Never comm
 ## Try the demo
 
 1. Open **Crop Recommendation → Regional model**. Select **West Bengal → Nadia → Kharif**. Review the historical crop leaders and leave the seasonal inputs at their medians.
-2. Click **Rank crops**. The first request may take a few seconds while the server fits the models. Switch to **Rabi**, leave its new medians in place and repeat.
+2. Choose **Geographic comparison** and click **Rank crops**. The first request fits the models. Switch to **With crop history** to include the last recorded crop leader. Switch to **Rabi** and repeat using its medians.
 3. Ask **KrishiBot** “Why that crop?” to see how the models contributed to your latest ranking.
-4. Open **Model evidence** and switch from **Random rows** to **Unseen districts**. Select a crop to inspect its recall. Use **Download CSV** to examine the underlying records.
+4. Open **Model evidence** and compare **Random rows**, **Unseen districts** and **With crop history**. Select a crop to inspect its recall. Use **Download CSV** to examine the underlying records.
 
 ### One-click analysis
 
@@ -77,12 +77,12 @@ Gemini streams replies through Django. Only your question and up to three previo
 
 ### Example scores
 
-With the bundled data and default inputs, the Nadia example gives these results.
+With **Geographic comparison** and default inputs, Nadia gives these scores.
 
 | Season | First-ranked crop | Random Forest | K-nearest neighbours | Combined score |
 | --- | --- | ---: | ---: | ---: |
-| Kharif | Jute | 81.73% | 100.00% | **87.82%** |
-| Rabi | Rapeseed and mustard | 31.79% | 58.18% | **40.59%** |
+| Kharif | Jute | 86.64% | 100.00% | **91.09%** |
+| Rabi | Rapeseed and mustard | 43.34% | 58.41% | **48.36%** |
 
 The combined score gives Random Forest twice the weight of K-nearest neighbours (KNN). It measures model preference for a crop label. The application makes no estimate of the probability of a successful harvest.
 
@@ -90,22 +90,28 @@ The combined score gives Random Forest twice the weight of K-nearest neighbours 
 
 ### Regional model
 
-Each record identifies the eligible crop with the largest reported planted area in one district, year and season. The model uses **12 numerical features plus season**. These include soil properties, elevation, solar radiation, wind, temperature, humidity and rainfall. The district selects a historical profile and determines which observations to hold out. District names, coordinates, crop years and planted areas stay out of the predictor matrix.
+Each record identifies the eligible crop with the largest reported planted area in one district, year and season. Both methods start from **12 environmental features plus season**. These include soil properties, elevation, solar radiation, wind, temperature, humidity and rainfall. District IDs, crop years, current planted areas and current crop labels stay out of the predictor matrix.
 
-An 80-tree Random Forest and a distance-weighted 17-neighbour classifier produce the scores. For an interactive ranking, the server fits both on the training fold that excludes the selected district. Changing a field on the form creates a scenario using the remaining historical medians.
+Both methods use a **300-tree Random Forest and distance-weighted KNN with 17 neighbours**. The combined score weights the forest twice as heavily as KNN. Under **Crop Recommendation → Regional model → Ranking method**, choose one of the following.
 
-| How the soft vote was tested | Correct / tested | Accuracy | Macro F1 |
-| --- | ---: | ---: | ---: |
-| Random rows, five folds | 27,554 / 34,344 | 80.23% | 42.72% |
-| **Unseen districts, five folds** | **23,456 / 34,344** | **68.30%** | **25.43%** |
-| Unseen states and territories, five folds | 17,521 / 34,344 | 51.02% | 10.80% |
-| Train through 2011, test on 2012–2014 | 3,655 / 4,968 | 73.57% | 39.53% |
+- **Geographic comparison** uses the public district reference point and the environmental profile. It excludes the selected district from training. A saved field changes the observation point for external services only.
+- **With crop history** uses the last recorded area leader for the district and season, plus historical medians or your scenario adjustments. It includes earlier records from the selected district. The dashboard illustrates a scenario after the archive ends in 2014. Current planting patterns need fresh data.
 
-**Why the split matters.** Random splits allow the same district to appear in training and testing. Holding out whole districts reduced accuracy by 11.93 percentage points. Accuracy also gives common crops more influence. When each crop counted equally, macro F1 was 25.43% on unseen districts, and the model missed every example of 25 of the 59 labels.
+| Ranking method and test | Correct / tested | Accuracy | Macro F1 | Top 3 |
+| --- | ---: | ---: | ---: | ---: |
+| Geographic · unseen districts | 24,366 / 34,344 | 70.95% | 27.32% | 90.11% |
+| Geographic · unseen states or territories | 18,217 / 34,344 | 53.04% | 12.95% | 77.47% |
+| Geographic · random rows | 27,841 / 34,344 | 81.07% | 43.96% | 95.74% |
+| Geographic · 2012–2014 with observed weather | 3,728 / 4,968 | 75.04% | 40.43% | 93.20% |
+| With crop history · 2012–2014 | 4,173 / 4,968 | 84.00% | 52.13% | 92.91% |
 
-**How the scores are explained.** [Permutation SHAP](backend/krishiai_backend/predictor/regional/explain.py) estimates contributions for the combined vote of both classifiers. It uses 24 reproducible training examples from the same fold, one random feature order and its reverse for each example, and groups all season indicators together. The reference score plus the 13 effects in percentage points equals the scenario score before rounding. Correlated features and the sampled background affect the estimates. A contribution describes model behaviour and cannot establish cause and effect.
+**What the numbers mean.** Accuracy counts first choices. Top 3 counts cases where the actual leader appeared anywhere in the first three suggestions. The 81.07% random-row result allows a district to appear in training and testing. The corresponding unseen-district test scored 70.95%, with 24 of 59 crop labels missed entirely. Macro F1 gives each tested crop equal weight.
 
-The time test uses observed seasonal weather. Pre-sowing forecasts and farm-level outcomes still need separate evaluation.
+**Why compare with a simple rule?** The history model used data through 2011 to predict all 4,968 later observations without seeing their labels or weather. Its 84.00% accuracy was below the 84.88% achieved by repeating the last reported leader, with a training-majority fallback. Neither result measures transfer to new districts. Both tests reuse a historical dataset and need independent validation.
+
+**How the scores are explained.** [Permutation SHAP](backend/krishiai_backend/predictor/regional/explain.py) estimates contributions for the combined vote of both classifiers. It uses 24 reproducible training examples from the same fold, one random feature order and its reverse for each example, and groups season indicators together. The location pair or previous-leader indicators form one additional group. The reference score plus the 14 effects in percentage points equals the scenario score before rounding. Correlated features and the sampled background affect the estimates. A contribution describes model behaviour and cannot establish cause and effect.
+
+The geographic time test uses observed weather. The history test freezes all its inputs at the training cutoff. Neither test measures farm-level outcomes.
 
 [Data preparation and sources](REGIONAL-DATA.md) · [Validation results by crop](backend/krishiai_backend/predictor/regional/validation.json) · [Feature list and checksums](backend/krishiai_backend/predictor/regional/manifest.json)
 
@@ -292,7 +298,7 @@ The base path is `/api/v1`. Browser clients use Django session cookies. Fetch `G
 
 Each field supports up to 2,000 ledger entries. Use inclusive `start` and `end` dates in `YYYY-MM-DD` format. For new entries, send `date`, `kind`, `category`, a positive INR `amount` with at most two decimal places, and an optional `note`. See [allowed categories](backend/krishiai_backend/predictor/ledger_core.py). The server blocks deletion of fields with financial records. Export the ledger before removing entries.
 
-Add `"analysis": {}` to use the district reference point or `"analysis": {"farm": 3, "scan": 7}` with your own saved IDs for the full report. Omit `analysis` for ranking alone.
+Use `"mode": "geographic"` (default) or `"mode": "history"` for regional rankings. The server derives the location or prior crop. Add `"analysis": {}` to use the district reference point or `"analysis": {"farm": 3, "scan": 7}` with your own saved IDs for the full report. Omit `analysis` for ranking alone.
 
 Send this JSON body to `POST /api/v1/regional/rank` after signing in to rank crops for Nadia using 1,000 mm of seasonal rainfall.
 

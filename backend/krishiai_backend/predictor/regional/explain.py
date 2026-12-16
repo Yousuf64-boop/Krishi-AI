@@ -1,13 +1,13 @@
 """Interventional permutation SHAP on a common background for both estimators.
 
-Treat the season indicators as one feature. A path replaces one training example
+Group the season indicators, and group the location or lagged crop columns. A path replaces one training example
 with the scenario, one feature at a time. Average forward and reverse paths.
 """
 
 import numpy as np
 
 from .data import FEATURES
-from .models import VOTE, scores
+from .models import BASE_WIDTH, VOTE, scores
 
 NAMES = [
     "Soil pH",
@@ -26,9 +26,11 @@ NAMES = [
 ]
 
 
-def explain(models, scenario, background, indices, seed=42):
+def explain(models, scenario, background, indices, *, history, seed=42):
     rng = np.random.default_rng(seed)
-    groups = [[i] for i in range(len(FEATURES))] + [list(range(len(FEATURES), len(scenario)))]
+    names = [*NAMES, "Previous crop leader" if history else "District location"]
+    groups = [[i] for i in range(len(FEATURES))]
+    groups.extend([list(range(len(FEATURES), BASE_WIDTH)), list(range(BASE_WIDTH, len(scenario)))])
     paths, orders = [], []
     for ref in background:
         order = rng.permutation(len(groups))
@@ -53,7 +55,7 @@ def explain(models, scenario, background, indices, seed=42):
     return [
         {
             "base": round(float(base[j]), 5),
-            "effects": {name: round(float(phi[i, j]), 5) for i, name in enumerate(NAMES)},
+            "effects": {name: round(float(phi[i, j]), 5) for i, name in enumerate(names)},
         }
         for j in range(len(indices))
     ]

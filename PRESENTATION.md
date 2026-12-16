@@ -18,7 +18,10 @@ If Hugging Face is unavailable, the launcher allows the other modules to run. Re
 
 Open Crop Recommendation → Regional model. Select West Bengal → Nadia → Kharif and show the recorded crops. Click Rank crops to fit the forest and KNN on other districts. Click **Analyse farm** to include field observations. Change the second comparison crop, expand its contributions and download the PDF. Explain that the baseline plus estimated SHAP contributions gives the combined score. Live conditions are shown separately because a daily reading cannot replace a seasonal average. Change the season to Rabi and repeat. Use Download CSV for the 34,344-row table. Ask KrishiBot “Why that crop?” to see both component scores.
 
-In Model evidence, switch between random rows, unseen districts, unseen states and later years. Explain that unseen districts gave 68.30% accuracy and 25.43% macro F1. Show the lower recall for infrequent labels. The model estimates which crop historically occupied the most area. It cannot guarantee suitability or yield. See [data sources and split definitions](REGIONAL-DATA.md).
+Choose **With crop history** to compare the two ranking methods. Each combines 300 Random Forest trees with distance-weighted KNN (17 neighbours). For Nadia Kharif, Jute scores 91.09% with geographic comparison and 93.65% with the previous leader included. These are rankings for one scenario.
+
+In **Model evidence**, explain that 81.07% is the random-row accuracy. Unseen districts give 70.95% accuracy and 27.32% macro F1, up from 68.30% accuracy in the prior version. The history-assisted test reached 84.00% for 2012–2014 using records through 2011. Repeating the last leader reached 84.88%, showing the persistence of regional planting patterns. These results concern planted area. Farm suitability and yield need separate validation. See [sources and split definitions](REGIONAL-DATA.md).
+
 
 ## Other demonstration options
 

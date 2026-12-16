@@ -4,7 +4,6 @@ import json
 import os
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import UTC, datetime
-from functools import lru_cache
 from pathlib import Path
 from time import monotonic
 
@@ -16,17 +15,13 @@ from django_ratelimit.decorators import ratelimit
 from . import gemini, providers
 from .models import DiseaseScan, Farm
 from .services import disease_service as leaf
+from .regional.data import centres
 from .services import public_scene
 from .services import satellite_service as sat
 from .services.history import history
 from .workspace import authenticated, body, error
 
 HERE = Path(__file__).resolve().parent
-
-
-@lru_cache(maxsize=1)
-def centres():
-    return json.loads((HERE / "regional/centres.json").read_text())
 
 
 def resolve_context(user, key, settings):

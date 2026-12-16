@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import io
 import json
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +24,11 @@ FEATURES = ["soil_ph_h2o_0_30cm","soil_total_n_g_kg_0_30cm","soil_soc_g_kg_0_30c
             "elevation_m","solar_mj_m2_day","wind_m_s","temp_mean_c","humidity_pct","rainfall_mm"]
 SEASONS = ["Kharif","Rabi","Summer","Autumn","Winter","Whole Year"]
 COLUMNS = ["district_key","state","district","crop_year","season",*FEATURES,"dominant_crop"]
+
+
+@lru_cache(maxsize=1)
+def centres():
+    return json.loads((HERE / "centres.json").read_text())
 
 
 def fetch(name, path):

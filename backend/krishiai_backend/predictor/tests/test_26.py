@@ -111,7 +111,8 @@ class FarmTests(TestCase):
         self.assertGreaterEqual(len(view["ranking"]), 2)
         for crop in view["ranking"]:
             shap = crop["shap"]
-            self.assertEqual(len(shap["effects"]), 13)
+            self.assertEqual(len(shap["effects"]), 14)
+            self.assertIn("District location", shap["effects"])
             self.assertAlmostEqual(
                 shap["base"] + sum(shap["effects"].values()), crop["confidence"], delta=0.0051
             )

@@ -3,6 +3,7 @@ import os
 import re
 import requests
 from .models import DiseaseScan, FarmTask, Recommendation
+from .regional.models import REGIONAL_VERSIONS
 
 
 def lookup(request, question):
@@ -33,13 +34,16 @@ def lookup(request, question):
         record = Recommendation.objects.filter(owner=request.user).order_by("-pk").first()
         if not record or not record.results:
             return ("Run Crop Recommendation first, then ask why that crop ranked first.", "Your crop history")
-        if record.model_version == "regional-v1":
+        if record.model_version in REGIONAL_VERSIONS:
             x, top = record.inputs, record.results[0]
             f = x["features"]
-            return (f"{top['name']} led in {x['district']} for {x['season']}. Random Forest scored it "
+            prior = x.get("last_leader")
+            context = (f"Prior area leader: {prior['crop']} in {prior['year']}. "
+                       if prior else "Training excluded this district. ")
+            return (f"{top['name']} ranked first in {x['district']} for {x['season']}. Random Forest scored it "
                     f"{top['forest']}% and KNN {top['knn']}%. We weight the forest twice as much. "
                     f"Your scenario used {f['rainfall_mm']:g} mm seasonal rainfall and "
-                    f"{f['temp_mean_c']:g} °C. Training excluded this district. "
+                    f"{f['temp_mean_c']:g} °C. {context}"
                     "The target is historical planted area leadership, not yield or suitability.",
                     "Regional model history")
         from .crop_models import dataset
@@ -60,7 +64,7 @@ def lookup(request, question):
         if not record or not record.results:
             return ("Run Crop Recommendation with measured soil and climate inputs to see your ranking here.", "Your crop history")
         choices = ", ".join(f"{r['name']} ({r['confidence']}%)" for r in record.results[:3])
-        if record.model_version == "regional-v1":
+        if record.model_version in REGIONAL_VERSIONS:
             x = record.inputs
             return (f"{x['district']}, {x['season']} · {choices}. These are scores for which crop "
                     "would lead by planted area in similar historical conditions.", "Regional model history")

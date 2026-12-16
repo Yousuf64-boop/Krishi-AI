@@ -1,4 +1,4 @@
-# KrishiAI 2.5 | India regional crop data
+# KrishiAI 2.6 | India regional crop data
 
 [Download the 34,344-row CSV](https://raw.githubusercontent.com/Yousuf64-boop/Krishi-AI/main/backend/krishiai_backend/predictor/regional/india_crops.csv) · [Source checksums](backend/krishiai_backend/predictor/regional/manifest.json) · [Validation and class recall](backend/krishiai_backend/predictor/regional/validation.json)
 
@@ -31,7 +31,7 @@ We re-derived the maximum area from eligible positive-area records using the ups
 | Borrowed soil profile | 1 | 34,346 |
 | Mixed categories, Jute & mesta and Cond-spcs other | 2 | 34,344 |
 
-The 18 columns comprise four identifiers, season, 12 numeric inputs and the crop label. District key, state, district name and crop year are excluded from model inputs. Neither planted area nor any variable derived from the crop outcome is used as a predictor.
+The 18 columns comprise four identifiers, season, 12 numeric inputs and the crop label. District key, state, district name and crop year are excluded from model inputs. The current area and current crop label never enter the predictors. The history variant uses an earlier leader for the same district and season.
 
 | Numeric predictors | Unit |
 | --- | --- |
@@ -50,16 +50,31 @@ Season is encoded as six binary indicators. SoilGrids total nitrogen differs fro
 
 ## Evaluating the model
 
-The model combines an 80-tree Random Forest (depth up to 16, leaf minimum 5) with a distance-weighted 17-neighbour classifier. The latter fits a standard scaler on each training partition. Soft voting averages their class scores in a 2:1 ratio. These are uncalibrated model scores. The dashboard fits the fold that excludes the selected district and caches one fit per worker. The district name selects the profile and the fold. It never enters the feature matrix.
+Both ranking methods average the probabilities from a 300-tree Random Forest (maximum depth 16, minimum five observations per leaf, seed 42) and distance-weighted KNN (17 neighbours) in a 2:1 ratio. The resulting scores describe historical planting patterns. They are uncalibrated. The server caches one fit per worker. Both methods add one feature group to the base 12 measurements and six season indicators.
 
-| Validation of soft voting | Correct | Accuracy | Macro F1 |
-| --- | ---: | ---: | ---: |
-| Random five-fold | 27,554 / 34,344 | 80.23% | 42.72% |
-| District-grouped five-fold | 23,456 / 34,344 | 68.30% | 25.43% |
-| State-grouped five-fold | 17,521 / 34,344 | 51.02% | 10.80% |
-| Training through 2011, testing 2012–2014 | 3,655 / 4,968 | 73.57% | 39.53% |
+### Geographic comparison
 
-Metrics pool all test predictions within a protocol. Each grouped fold holds out whole geographic groups. The time split uses 29,376 training records and 4,968 later records. Macro F1 averages over labels represented in the test set. The time split contains 48 labels, the full cross-validation runs 59. Under district grouping the majority baseline scores 29.68% accuracy, Random Forest 67.58% and KNN 66.18%. Soft voting has zero recall on 25 labels. The dashboard lets you inspect this by crop. The fall in accuracy with geographic separation is why random-split accuracy alone is misleading. Do not compare these numbers directly to the NPK benchmark's 99.32%. It uses a different target and inputs.
+Append the two coordinates from the public district centroid table. KNN standardizes the first 18 columns within each training fold and leaves the coordinates in degrees. A difference of one degree carries one unit of distance. This approximates proximity and ignores variation in the length of a degree of longitude. The dashboard fits the fold excluding the entire selected district. Its scenario uses district-season medians unless the user adjusts inputs. Tests score the actual records with observed conditions.
+
+### With crop history
+
+For each training observation, sort by year within district and season. Shift the leader and numeric columns by one record before taking the most recent leader and expanding medians of earlier conditions. Encode the previous leader as one binary column per training crop. If local history is absent, use training-wide medians and an all-zero leader vector. Standardize the resulting columns for KNN using training data only. Neither coordinates nor district IDs are in this matrix.
+
+Train on 29,376 observations through 2011. Freeze the training archive and read only district and season keys from every later record for input construction. The same district-season gets the same inputs across all test years. The 125 test records without local history remain in the denominator. Repeating the last leader (falling back to the training majority) got 4,217 of 4,968 correct, 84.88% accuracy and 61.55% macro F1. This simple rule outperformed the history ensemble by 44 correct predictions. On the dashboard, the analogous model trains on the entire archive through 2014 to explore a subsequent season.
+
+### Evaluation
+
+| Ranking method and test | Correct / tested | Accuracy | Macro F1 | Top 3 |
+| --- | ---: | ---: | ---: | ---: |
+| Geographic · unseen districts | 24,366 / 34,344 | 70.95% | 27.32% | 90.11% |
+| Geographic · unseen states or territories | 18,217 / 34,344 | 53.04% | 12.95% | 77.47% |
+| Geographic · random rows | 27,841 / 34,344 | 81.07% | 43.96% | 95.74% |
+| Geographic · 2012–2014 with observed weather | 3,728 / 4,968 | 75.04% | 40.43% | 93.20% |
+| With crop history · 2012–2014 | 4,173 / 4,968 | 84.00% | 52.13% | 92.91% |
+
+Each geographic cross-validation run pools five folds. The two time tests use the same 4,968 later records spanning 48 labels. Accuracy uses only first choices. Top 3 uses up to three positive scores per record, with stable class ordering on ties. Macro F1 averages over classes represented in the test data. The unseen-district majority baseline scored 29.68%, Random Forest 70.31%, KNN 68.30% and soft voting 70.95%. The latter missed all examples of 24 classes.
+
+The prior 80-tree version scored 68.30% on the same district folds. Raising the tree count alone gave 68.39% (23,489 correct). Adding public centroid coordinates and keeping degrees unscaled in KNN raised that to 70.95% (24,366 correct). We compared spatial variants on these same folds, so the improvement is exploratory. Revalidate with independent locations and more recent seasons before field use. The separate NPK experiment has different inputs and labels.
 
 From the repository root, use a Python environment with the backend requirements installed. These commands regenerate the supplied snapshots. The first downloads the public sources and verifies their hashes. Neither is needed to launch the app.
 
@@ -73,8 +88,8 @@ For offline preparation, supply the source files with `--joined` and `--crops`. 
 
 ## Dashboard API
 
-Signed-in users can GET `/api/v1/regional/options`, `/api/v1/regional/profile?district=19_336&season=Kharif` and `/api/v1/regional/data.csv`. POST `/api/v1/regional/rank` with a CSRF token and JSON like `{"district":"19_336","season":"Kharif","features":{"rainfall_mm":1000}}`. User overrides are restricted to rainfall, humidity, temperature and soil pH within the dataset bounds. Other features take the district-season median. Farm Workspace saves each result with its inputs and model version. KrishiBot can explain how the two component scores contributed to the leader.
+Signed-in users can GET `/api/v1/regional/options`, `/api/v1/regional/profile?district=19_336&season=Kharif` and `/api/v1/regional/data.csv`. POST `/api/v1/regional/rank` with a CSRF token and JSON like `{"district":"19_336","season":"Kharif","features":{"rainfall_mm":1000}}`. Use the optional field `"mode": "history"` to switch from the default `geographic` model. User overrides are restricted to rainfall, humidity, temperature and soil pH within the dataset bounds. Other features take the district-season median. Farm Workspace saves each result with its inputs and model version. KrishiBot can explain how the two component scores contributed to the leader.
 
 ## District reference points
 
-The 2.6 build also writes [centres.json](backend/krishiai_backend/predictor/regional/centres.json) from the same pinned CC BY 4.0 joined dataset by priyanshupriyank04. It takes the first recorded centroid for each retained district and rounds latitude and longitude to five decimals. The points provide approximate sampling locations for optional external observations. They are excluded from model fitting and do not identify individual farms.
+The 2.6 build also writes [centres.json](backend/krishiai_backend/predictor/regional/centres.json) from the same pinned CC BY 4.0 joined dataset by priyanshupriyank04. It takes the first recorded centroid for each retained district and rounds latitude and longitude to five decimals. These public centroids serve as geographic model inputs and default sampling points for optional external observations. Private farm coordinates stay outside both models.
