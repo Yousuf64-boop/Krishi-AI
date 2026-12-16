@@ -1,0 +1,320 @@
+{
+  "dataset_rows": 2200,
+  "classes": 22,
+  "features": [
+    "N",
+    "P",
+    "K",
+    "ph",
+    "temperature",
+    "rainfall",
+    "humidity"
+  ],
+  "sha256": "808e1d84a544647f1ab2fdae04f434b1842692d6be09eee18a5c2d43eb78d77c",
+  "duplicate_inputs": 0,
+  "scikit_learn": "1.8.0",
+  "folds": 5,
+  "random_state": 42,
+  "results": [
+    {
+      "model": "Random Forest",
+      "accuracy_mean": 0.9954545454545455,
+      "accuracy_std": 0.0032141217326661065,
+      "macro_f1_mean": 0.9954482829964217,
+      "fold_accuracy": [
+        0.9954545454545455,
+        0.9931818181818182,
+        1.0,
+        0.9977272727272727,
+        0.990909090909091
+      ],
+      "holdout": {
+        "accuracy": 0.9931818181818182,
+        "macro_f1": 0.9931775541531639,
+        "correct": 437,
+        "total": 440,
+        "errors": [
+          {
+            "actual": "blackgram",
+            "predicted": "maize"
+          },
+          {
+            "actual": "lentil",
+            "predicted": "mothbeans"
+          },
+          {
+            "actual": "rice",
+            "predicted": "jute"
+          }
+        ]
+      },
+      "wet_tail": {
+        "accuracy": 0.9545454545454546,
+        "macro_f1": 0.941962405790434,
+        "correct": 420,
+        "total": 440
+      }
+    },
+    {
+      "model": "Extra Trees",
+      "accuracy_mean": 0.9927272727272728,
+      "accuracy_std": 0.0033402132856134026,
+      "macro_f1_mean": 0.9926817997292965,
+      "fold_accuracy": [
+        0.9886363636363636,
+        0.9954545454545455,
+        0.9977272727272727,
+        0.990909090909091,
+        0.990909090909091
+      ],
+      "holdout": {
+        "accuracy": 0.9931818181818182,
+        "macro_f1": 0.9931690047222781,
+        "correct": 437,
+        "total": 440,
+        "errors": [
+          {
+            "actual": "rice",
+            "predicted": "jute"
+          },
+          {
+            "actual": "rice",
+            "predicted": "jute"
+          },
+          {
+            "actual": "lentil",
+            "predicted": "mothbeans"
+          }
+        ]
+      },
+      "wet_tail": {
+        "accuracy": 0.9863636363636363,
+        "macro_f1": 0.9861818398403766,
+        "correct": 434,
+        "total": 440
+      }
+    },
+    {
+      "model": "SVM (RBF)",
+      "accuracy_mean": 0.9881818181818183,
+      "accuracy_std": 0.003636363636363624,
+      "macro_f1_mean": 0.9881448347442046,
+      "fold_accuracy": [
+        0.9840909090909091,
+        0.990909090909091,
+        0.9886363636363636,
+        0.9840909090909091,
+        0.9931818181818182
+      ],
+      "holdout": {
+        "accuracy": 0.9886363636363636,
+        "macro_f1": 0.9886735002267737,
+        "correct": 435,
+        "total": 440,
+        "errors": [
+          {
+            "actual": "lentil",
+            "predicted": "mothbeans"
+          },
+          {
+            "actual": "rice",
+            "predicted": "jute"
+          },
+          {
+            "actual": "pigeonpeas",
+            "predicted": "mothbeans"
+          },
+          {
+            "actual": "rice",
+            "predicted": "jute"
+          },
+          {
+            "actual": "maize",
+            "predicted": "cotton"
+          }
+        ]
+      },
+      "wet_tail": {
+        "accuracy": 0.9795454545454545,
+        "macro_f1": 0.978786457444994,
+        "correct": 431,
+        "total": 440
+      }
+    },
+    {
+      "model": "KNN",
+      "accuracy_mean": 0.9713636363636363,
+      "accuracy_std": 0.006833316535624032,
+      "macro_f1_mean": 0.971212143367899,
+      "fold_accuracy": [
+        0.9704545454545455,
+        0.975,
+        0.9795454545454545,
+        0.9590909090909091,
+        0.9727272727272728
+      ],
+      "holdout": {
+        "accuracy": 0.9795454545454545,
+        "macro_f1": 0.9792832328133997,
+        "correct": 431,
+        "total": 440,
+        "errors": [
+          {
+            "actual": "orange",
+            "predicted": "pomegranate"
+          },
+          {
+            "actual": "mothbeans",
+            "predicted": "mango"
+          },
+          {
+            "actual": "mothbeans",
+            "predicted": "lentil"
+          },
+          {
+            "actual": "orange",
+            "predicted": "coconut"
+          },
+          {
+            "actual": "pigeonpeas",
+            "predicted": "mothbeans"
+          },
+          {
+            "actual": "pigeonpeas",
+            "predicted": "kidneybeans"
+          },
+          {
+            "actual": "rice",
+            "predicted": "jute"
+          },
+          {
+            "actual": "mothbeans",
+            "predicted": "lentil"
+          },
+          {
+            "actual": "maize",
+            "predicted": "cotton"
+          }
+        ]
+      },
+      "wet_tail": {
+        "accuracy": 0.9795454545454545,
+        "macro_f1": 0.9794122152705147,
+        "correct": 431,
+        "total": 440
+      }
+    },
+    {
+      "model": "Logistic Regression",
+      "accuracy_mean": 0.9709090909090909,
+      "accuracy_std": 0.0022268088570756173,
+      "macro_f1_mean": 0.9707251224677833,
+      "fold_accuracy": [
+        0.9681818181818181,
+        0.9704545454545455,
+        0.9704545454545455,
+        0.975,
+        0.9704545454545455
+      ],
+      "holdout": {
+        "accuracy": 0.9727272727272728,
+        "macro_f1": 0.9724640256149183,
+        "correct": 428,
+        "total": 440,
+        "errors": [
+          {
+            "actual": "mothbeans",
+            "predicted": "mango"
+          },
+          {
+            "actual": "lentil",
+            "predicted": "blackgram"
+          },
+          {
+            "actual": "orange",
+            "predicted": "coconut"
+          },
+          {
+            "actual": "lentil",
+            "predicted": "mothbeans"
+          },
+          {
+            "actual": "rice",
+            "predicted": "jute"
+          },
+          {
+            "actual": "rice",
+            "predicted": "jute"
+          },
+          {
+            "actual": "rice",
+            "predicted": "jute"
+          },
+          {
+            "actual": "rice",
+            "predicted": "jute"
+          },
+          {
+            "actual": "maize",
+            "predicted": "cotton"
+          },
+          {
+            "actual": "mothbeans",
+            "predicted": "lentil"
+          },
+          {
+            "actual": "lentil",
+            "predicted": "mothbeans"
+          },
+          {
+            "actual": "papaya",
+            "predicted": "rice"
+          }
+        ]
+      },
+      "wet_tail": {
+        "accuracy": 0.9477272727272728,
+        "macro_f1": 0.9478206842891788,
+        "correct": 417,
+        "total": 440
+      }
+    },
+    {
+      "model": "Soft vote (RF + KNN + logistic)",
+      "accuracy_mean": 0.99,
+      "accuracy_std": 0.004215281134316231,
+      "macro_f1_mean": 0.9899565254314935,
+      "fold_accuracy": [
+        0.9818181818181818,
+        0.990909090909091,
+        0.9931818181818182,
+        0.9931818181818182,
+        0.990909090909091
+      ],
+      "holdout": {
+        "accuracy": 0.9954545454545455,
+        "macro_f1": 0.9954517027687758,
+        "correct": 438,
+        "total": 440,
+        "errors": [
+          {
+            "actual": "lentil",
+            "predicted": "mothbeans"
+          },
+          {
+            "actual": "rice",
+            "predicted": "jute"
+          }
+        ]
+      },
+      "wet_tail": {
+        "accuracy": 0.975,
+        "macro_f1": 0.9739064277672796,
+        "correct": 429,
+        "total": 440
+      }
+    }
+  ],
+  "shuffled_training_accuracy": 0.038636363636363635,
+  "limitations": "Shared benchmark only. Rainfall shift is a sensitivity test, not independent field validation."
+}

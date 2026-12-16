@@ -1,0 +1,17 @@
+Django>=5.2,<5.3
+djangorestframework>=3.16,<3.18
+django-cors-headers>=4.7,<5
+django-ratelimit==4.1.0
+scikit-learn==1.8.0
+numpy>=2,<3
+pandas>=2.2,<4
+gunicorn>=23,<26
+python-dotenv>=1.0,<2
+requests>=2.32.4,<3
+psycopg[binary]>=3.2,<4
+redis>=5,<8
+Pillow>=11.3,<13
+onnxruntime>=1.22,<2
+pyproj>=3.7,<4
+tifffile>=2025.1.10,<2027
+imagecodecs>=2025.3.30,<2027

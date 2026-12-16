@@ -1,0 +1,131 @@
+"""District profiles and out-of-district scenario ranking for the dashboard."""
+import json
+import math
+from functools import lru_cache
+from threading import Lock
+
+import numpy as np
+from django.http import FileResponse, JsonResponse
+from django.views.decorators.http import require_GET, require_POST
+from django_ratelimit.decorators import ratelimit
+from threadpoolctl import threadpool_limits
+
+from ..models import Recommendation
+from ..workspace import authenticated, body, error
+from .data import HERE, TABLE, FEATURES, SEASONS, load
+from .models import grouped, fit, matrix, scores, VOTE, RF, KNN
+
+ADJUST = ["soil_ph_h2o_0_30cm","temp_mean_c","humidity_pct","rainfall_mm"]
+LOCK = Lock()
+
+
+def evidence():
+    return {"manifest":json.loads((HERE/"manifest.json").read_text()),
+            "validation":json.loads((HERE/"validation.json").read_text())}
+
+
+@lru_cache(maxsize=1)
+def archive():
+    frame = load()
+    folds = grouped(frame)
+    fold_map = {key:i for i,(_,test) in enumerate(folds)
+                for key in frame.iloc[test].district_key.unique()}
+    return frame, folds, fold_map
+
+
+@lru_cache(maxsize=1)
+def catalog():
+    frame, _, _ = archive()
+    rows = []
+    for key, group in frame.groupby("district_key"):
+        first = group.iloc[0]
+        rows.append(dict(key=key, state=first.state.title(), district=first.district,
+                         seasons=[s for s in SEASONS if s in group.season.values]))
+    limits = {name:[float(frame[name].min()),float(frame[name].max())] for name in ADJUST}
+    return {"locations":sorted(rows,key=lambda d:(d["state"],d["district"])),
+            "ranges":limits,"manifest":evidence()["manifest"]}
+
+
+@require_GET
+@authenticated
+def options(request):
+    return JsonResponse(catalog())
+
+
+@require_GET
+@authenticated
+def csv_download(request):
+    return FileResponse(TABLE.open("rb"),as_attachment=True,
+                        filename="KrishiAI-India-34344.csv",content_type="text/csv")
+
+
+def records(key, season):
+    frame, _, _ = archive()
+    if not isinstance(key,str) or not isinstance(season,str):
+        return frame.iloc[:0]
+    return frame[frame.district_key.eq(key) & frame.season.eq(season)]
+
+
+def defaults(rows):
+    return {k:round(float(v),4) for k,v in rows[FEATURES].median().items()}
+
+
+@require_GET
+@authenticated
+def profile(request):
+    rows = records(request.GET.get("district"),request.GET.get("season"))
+    if rows.empty:
+        return error("No observations for this district and season.",404)
+    return JsonResponse({"features":defaults(rows), "history":[
+        {"year":int(r.crop_year),"crop":r.dominant_crop} for r in rows.itertuples()
+    ]})
+
+
+@lru_cache(maxsize=1)
+def fold_model(fold):
+    frame, folds, _ = archive()
+    train = frame.iloc[folds[fold][0]]
+    return fit(matrix(train), train.dominant_crop.to_numpy())
+
+
+@require_POST
+@authenticated
+@ratelimit(key="user",rate="12/m",method="POST",block=False)
+def rank(request):
+    if getattr(request,"limited",False):
+        return error("Too many requests. Please retry shortly.",429)
+    query = body(request)
+    key, season = query.get("district"), query.get("season")
+    rows = records(key, season)
+    if rows.empty:
+        return error("Select a district and season with historical records.")
+    settings = query.get("features",{})
+    if not isinstance(settings,dict) or set(settings)-set(ADJUST):
+        return error("Only pH, temperature, humidity and rainfall may be adjusted.")
+    features = defaults(rows)
+    for name, value in settings.items():
+        lo, hi = catalog()["ranges"][name]
+        if type(value) not in (float,int) or not lo <= value <= hi or not math.isfinite(value):
+            return error(f"{name} must be between {lo} and {hi}.")
+        features[name] = value
+    _, folds, mapping = archive()
+    fold = mapping[key]
+    row = rows.iloc[:1].copy()
+    for col, val in features.items():
+        row[col] = float(val)
+    # Serialize cold fits and bound each worker to one cached forest.
+    with LOCK, threadpool_limits(limits=1):
+        estimators = fold_model(fold)
+        labels = estimators[0].classes_
+        results = {name:probs[0] for name,probs in scores(estimators,matrix(row)).items()}
+    order = np.argsort(-results[VOTE],kind="stable")[:5]
+    ranking = [dict(name=labels[i], confidence=round(float(100*results[VOTE][i]),2),
+                    forest=round(float(100*results[RF][i]),2), knn=round(float(100*results[KNN][i]),2))
+               for i in order if results[VOTE][i]>0]
+    location = rows.iloc[0]
+    inputs = dict(district_key=key, district=location.district, state=location.state.title(),
+                  season=season, features=features, fold=fold+1, train_count=len(folds[fold][0]))
+    saved = Recommendation.objects.create(owner=request.user, inputs=inputs, results=ranking,
+                                          model_version="regional-v1")
+    return JsonResponse({"id":saved.pk,"inputs":inputs,"ranking":ranking,
+                         "leaders":{m:labels[p.argmax()] for m,p in results.items()}})

@@ -1,0 +1,3 @@
+import {api} from './api';
+export type DiseaseResult={id:number;created_at:string;status:'screening_result'|'inconclusive';crop:string;condition:string|null;score:number;alternatives:{label:string;score:number}[];model:string;message:string;guidance:string};
+export const diseaseService={async predict(file:File,crop:string):Promise<DiseaseResult>{const form=new FormData();form.append('image',file);form.append('crop',crop);return (await api.post<DiseaseResult>('/disease/predict',form,{timeout:45000})).data;},async history():Promise<DiseaseResult[]>{return (await api.get<{scans:DiseaseResult[]}>('/disease/history')).data.scans;}};

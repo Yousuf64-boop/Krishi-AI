@@ -1,0 +1,14 @@
+.env
+**/.env
+**/.env.local
+**/db.sqlite3
+**/__pycache__/
+**/*.pyc
+**/node_modules/
+**/dist/
+**/*.tsbuildinfo
+*.dump
+*.dump.partial.*
+*.sql
+
+.demo/

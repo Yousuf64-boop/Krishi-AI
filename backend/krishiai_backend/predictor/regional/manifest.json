@@ -1,0 +1,44 @@
+{
+  "revision": "50bcbc77cf0f0a47ab7c71d4398d33527c8d3fc6",
+  "input_sha256": {
+    "final/india_district_crop_dataset_1997_2015.csv": "50d73c41dd3694557f3c6f573dd7b76b0d29f8666a8659b6094bec84b73b8096",
+    "processed/crop_long_1997_2015.csv": "ed73009d655201336e002475705a239b57e48fe2a09150cedad9a8ccb1cd2534"
+  },
+  "crop_records": 246091,
+  "joined": 34903,
+  "exclusions": {
+    "tied_area": 459,
+    "partial_2015": 97,
+    "borrowed_soil": 1,
+    "mixed_labels": 2
+  },
+  "rows": 34344,
+  "classes": 59,
+  "districts": 651,
+  "states": 34,
+  "start": 1997,
+  "end": 2014,
+  "seasons": [
+    "Kharif",
+    "Rabi",
+    "Summer",
+    "Autumn",
+    "Winter",
+    "Whole Year"
+  ],
+  "features": [
+    "soil_ph_h2o_0_30cm",
+    "soil_total_n_g_kg_0_30cm",
+    "soil_soc_g_kg_0_30cm",
+    "soil_cec_cmol_kg_0_30cm",
+    "soil_clay_pct_0_30cm",
+    "soil_sand_pct_0_30cm",
+    "elevation_m",
+    "solar_mj_m2_day",
+    "wind_m_s",
+    "temp_mean_c",
+    "humidity_pct",
+    "rainfall_mm"
+  ],
+  "csv_sha256": "1528c59d406f92057b4399c36d3b81d795ee24e5bc6f7e2232bdf23bdc1937c4"
+}

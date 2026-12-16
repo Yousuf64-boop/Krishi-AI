@@ -1,0 +1,597 @@
+{
+  "sha256": "1528c59d406f92057b4399c36d3b81d795ee24e5bc6f7e2232bdf23bdc1937c4",
+  "sklearn": "1.8.0",
+  "studies": {
+    "district": {
+      "n": 34344,
+      "classes_in_test": 59,
+      "splits": [
+        {
+          "train": 27475,
+          "test": 6869
+        },
+        {
+          "train": 27475,
+          "test": 6869
+        },
+        {
+          "train": 27475,
+          "test": 6869
+        },
+        {
+          "train": 27476,
+          "test": 6868
+        },
+        {
+          "train": 27475,
+          "test": 6869
+        }
+      ],
+      "scores": {
+        "Majority crop": {
+          "accuracy": 0.296791,
+          "macro_f1": 0.007758,
+          "correct": 10193
+        },
+        "Random Forest": {
+          "accuracy": 0.675809,
+          "macro_f1": 0.241581,
+          "correct": 23210
+        },
+        "Scaled KNN": {
+          "accuracy": 0.661833,
+          "macro_f1": 0.254665,
+          "correct": 22730
+        },
+        "Soft vote": {
+          "accuracy": 0.682972,
+          "macro_f1": 0.254294,
+          "correct": 23456
+        }
+      },
+      "per_crop": {
+        "Arhar/Tur": {
+          "count": 355,
+          "Majority crop": 0.0,
+          "Random Forest": 0.31831,
+          "Scaled KNN": 0.419718,
+          "Soft vote": 0.290141
+        },
+        "Bajra": {
+          "count": 758,
+          "Majority crop": 0.0,
+          "Random Forest": 0.695251,
+          "Scaled KNN": 0.699208,
+          "Soft vote": 0.729551
+        },
+        "Banana": {
+          "count": 394,
+          "Majority crop": 0.0,
+          "Random Forest": 0.195431,
+          "Scaled KNN": 0.172589,
+          "Soft vote": 0.182741
+        },
+        "Barley": {
+          "count": 29,
+          "Majority crop": 0.0,
+          "Random Forest": 0.068966,
+          "Scaled KNN": 0.068966,
+          "Soft vote": 0.068966
+        },
+        "Black pepper": {
+          "count": 163,
+          "Majority crop": 0.0,
+          "Random Forest": 0.460123,
+          "Scaled KNN": 0.343558,
+          "Soft vote": 0.429448
+        },
+        "Brinjal": {
+          "count": 3,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Cabbage": {
+          "count": 1,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Cardamom": {
+          "count": 20,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.15,
+          "Soft vote": 0.0
+        },
+        "Carrot": {
+          "count": 1,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Cashewnut Raw": {
+          "count": 2,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Castor seed": {
+          "count": 54,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.018519,
+          "Soft vote": 0.0
+        },
+        "Coriander": {
+          "count": 244,
+          "Majority crop": 0.0,
+          "Random Forest": 0.311475,
+          "Scaled KNN": 0.409836,
+          "Soft vote": 0.397541
+        },
+        "Cotton(lint)": {
+          "count": 658,
+          "Majority crop": 0.0,
+          "Random Forest": 0.299392,
+          "Scaled KNN": 0.43769,
+          "Soft vote": 0.349544
+        },
+        "Cowpea(Lobia)": {
+          "count": 20,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Dry chillies": {
+          "count": 625,
+          "Majority crop": 0.0,
+          "Random Forest": 0.216,
+          "Scaled KNN": 0.312,
+          "Soft vote": 0.2816
+        },
+        "Dry ginger": {
+          "count": 146,
+          "Majority crop": 0.0,
+          "Random Forest": 0.027397,
+          "Scaled KNN": 0.075342,
+          "Soft vote": 0.020548
+        },
+        "Garlic": {
+          "count": 138,
+          "Majority crop": 0.0,
+          "Random Forest": 0.115942,
+          "Scaled KNN": 0.275362,
+          "Soft vote": 0.246377
+        },
+        "Ginger": {
+          "count": 10,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Gram": {
+          "count": 740,
+          "Majority crop": 0.0,
+          "Random Forest": 0.402703,
+          "Scaled KNN": 0.387838,
+          "Soft vote": 0.4
+        },
+        "Groundnut": {
+          "count": 878,
+          "Majority crop": 0.0,
+          "Random Forest": 0.570615,
+          "Scaled KNN": 0.603645,
+          "Soft vote": 0.58656
+        },
+        "Guar seed": {
+          "count": 453,
+          "Majority crop": 0.0,
+          "Random Forest": 0.719647,
+          "Scaled KNN": 0.662252,
+          "Soft vote": 0.735099
+        },
+        "Horse-gram": {
+          "count": 186,
+          "Majority crop": 0.0,
+          "Random Forest": 0.645161,
+          "Scaled KNN": 0.596774,
+          "Soft vote": 0.602151
+        },
+        "Jack Fruit": {
+          "count": 3,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Jowar": {
+          "count": 714,
+          "Majority crop": 0.0,
+          "Random Forest": 0.393557,
+          "Scaled KNN": 0.378151,
+          "Soft vote": 0.401961
+        },
+        "Jute": {
+          "count": 647,
+          "Majority crop": 0.0,
+          "Random Forest": 0.774343,
+          "Scaled KNN": 0.806801,
+          "Soft vote": 0.840804
+        },
+        "Khesari": {
+          "count": 168,
+          "Majority crop": 0.0,
+          "Random Forest": 0.35119,
+          "Scaled KNN": 0.583333,
+          "Soft vote": 0.565476
+        },
+        "Linseed": {
+          "count": 54,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.018519,
+          "Soft vote": 0.0
+        },
+        "Maize": {
+          "count": 2133,
+          "Majority crop": 0.0,
+          "Random Forest": 0.440694,
+          "Scaled KNN": 0.508204,
+          "Soft vote": 0.484294
+        },
+        "Mango": {
+          "count": 66,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Masoor": {
+          "count": 15,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Mesta": {
+          "count": 12,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Moong(Green Gram)": {
+          "count": 624,
+          "Majority crop": 0.0,
+          "Random Forest": 0.298077,
+          "Scaled KNN": 0.358974,
+          "Soft vote": 0.339744
+        },
+        "Moth": {
+          "count": 14,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Niger seed": {
+          "count": 45,
+          "Majority crop": 0.0,
+          "Random Forest": 0.022222,
+          "Scaled KNN": 0.066667,
+          "Soft vote": 0.066667
+        },
+        "Onion": {
+          "count": 492,
+          "Majority crop": 0.0,
+          "Random Forest": 0.058943,
+          "Scaled KNN": 0.081301,
+          "Soft vote": 0.058943
+        },
+        "Orange": {
+          "count": 26,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Papaya": {
+          "count": 13,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Pineapple": {
+          "count": 19,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Potato": {
+          "count": 1608,
+          "Majority crop": 0.0,
+          "Random Forest": 0.578358,
+          "Scaled KNN": 0.534826,
+          "Soft vote": 0.584577
+        },
+        "Ragi": {
+          "count": 280,
+          "Majority crop": 0.0,
+          "Random Forest": 0.292857,
+          "Scaled KNN": 0.357143,
+          "Soft vote": 0.335714
+        },
+        "Rajmash Kholar": {
+          "count": 3,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Rapeseed &Mustard": {
+          "count": 1427,
+          "Majority crop": 0.0,
+          "Random Forest": 0.707779,
+          "Scaled KNN": 0.762439,
+          "Soft vote": 0.747722
+        },
+        "Rice": {
+          "count": 10193,
+          "Majority crop": 1.0,
+          "Random Forest": 0.921711,
+          "Scaled KNN": 0.858334,
+          "Soft vote": 0.906995
+        },
+        "Safflower": {
+          "count": 1,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Samai": {
+          "count": 10,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Sannhamp": {
+          "count": 13,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Sesamum": {
+          "count": 404,
+          "Majority crop": 0.0,
+          "Random Forest": 0.29703,
+          "Scaled KNN": 0.433168,
+          "Soft vote": 0.381188
+        },
+        "Small millets": {
+          "count": 132,
+          "Majority crop": 0.0,
+          "Random Forest": 0.015152,
+          "Scaled KNN": 0.068182,
+          "Soft vote": 0.030303
+        },
+        "Soyabean": {
+          "count": 573,
+          "Majority crop": 0.0,
+          "Random Forest": 0.757417,
+          "Scaled KNN": 0.712042,
+          "Soft vote": 0.752182
+        },
+        "Sugarcane": {
+          "count": 2716,
+          "Majority crop": 0.0,
+          "Random Forest": 0.786451,
+          "Scaled KNN": 0.683358,
+          "Soft vote": 0.764359
+        },
+        "Sunflower": {
+          "count": 312,
+          "Majority crop": 0.0,
+          "Random Forest": 0.108974,
+          "Scaled KNN": 0.157051,
+          "Soft vote": 0.147436
+        },
+        "Sweet potato": {
+          "count": 82,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.02439,
+          "Soft vote": 0.0
+        },
+        "Tapioca": {
+          "count": 140,
+          "Majority crop": 0.0,
+          "Random Forest": 0.371429,
+          "Scaled KNN": 0.485714,
+          "Soft vote": 0.442857
+        },
+        "Tobacco": {
+          "count": 193,
+          "Majority crop": 0.0,
+          "Random Forest": 0.046632,
+          "Scaled KNN": 0.119171,
+          "Soft vote": 0.07772
+        },
+        "Tomato": {
+          "count": 11,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Turmeric": {
+          "count": 93,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.043011,
+          "Soft vote": 0.0
+        },
+        "Turnip": {
+          "count": 2,
+          "Majority crop": 0.0,
+          "Random Forest": 0.0,
+          "Scaled KNN": 0.0,
+          "Soft vote": 0.0
+        },
+        "Urad": {
+          "count": 532,
+          "Majority crop": 0.0,
+          "Random Forest": 0.233083,
+          "Scaled KNN": 0.323308,
+          "Soft vote": 0.280075
+        },
+        "Wheat": {
+          "count": 4696,
+          "Majority crop": 0.0,
+          "Random Forest": 0.940801,
+          "Scaled KNN": 0.906303,
+          "Soft vote": 0.931431
+        }
+      }
+    },
+    "year": {
+      "n": 4968,
+      "classes_in_test": 48,
+      "splits": [
+        {
+          "train": 29376,
+          "test": 4968
+        }
+      ],
+      "scores": {
+        "Majority crop": {
+          "accuracy": 0.306361,
+          "macro_f1": 0.009771,
+          "correct": 1522
+        },
+        "Random Forest": {
+          "accuracy": 0.735709,
+          "macro_f1": 0.391361,
+          "correct": 3655
+        },
+        "Scaled KNN": {
+          "accuracy": 0.723229,
+          "macro_f1": 0.385265,
+          "correct": 3593
+        },
+        "Soft vote": {
+          "accuracy": 0.735709,
+          "macro_f1": 0.395333,
+          "correct": 3655
+        }
+      }
+    },
+    "state": {
+      "n": 34344,
+      "classes_in_test": 59,
+      "splits": [
+        {
+          "train": 27480,
+          "test": 6864
+        },
+        {
+          "train": 27477,
+          "test": 6867
+        },
+        {
+          "train": 27508,
+          "test": 6836
+        },
+        {
+          "train": 27439,
+          "test": 6905
+        },
+        {
+          "train": 27472,
+          "test": 6872
+        }
+      ],
+      "scores": {
+        "Majority crop": {
+          "accuracy": 0.296791,
+          "macro_f1": 0.007758,
+          "correct": 10193
+        },
+        "Random Forest": {
+          "accuracy": 0.511239,
+          "macro_f1": 0.097037,
+          "correct": 17558
+        },
+        "Scaled KNN": {
+          "accuracy": 0.479152,
+          "macro_f1": 0.114567,
+          "correct": 16456
+        },
+        "Soft vote": {
+          "accuracy": 0.510162,
+          "macro_f1": 0.108019,
+          "correct": 17521
+        }
+      }
+    },
+    "random": {
+      "n": 34344,
+      "classes_in_test": 59,
+      "splits": [
+        {
+          "train": 27475,
+          "test": 6869
+        },
+        {
+          "train": 27475,
+          "test": 6869
+        },
+        {
+          "train": 27475,
+          "test": 6869
+        },
+        {
+          "train": 27475,
+          "test": 6869
+        },
+        {
+          "train": 27476,
+          "test": 6868
+        }
+      ],
+      "scores": {
+        "Majority crop": {
+          "accuracy": 0.296791,
+          "macro_f1": 0.007758,
+          "correct": 10193
+        },
+        "Random Forest": {
+          "accuracy": 0.802644,
+          "macro_f1": 0.427175,
+          "correct": 27566
+        },
+        "Scaled KNN": {
+          "accuracy": 0.781709,
+          "macro_f1": 0.414072,
+          "correct": 26847
+        },
+        "Soft vote": {
+          "accuracy": 0.802294,
+          "macro_f1": 0.427229,
+          "correct": 27554
+        }
+      }
+    }
+  }
+}

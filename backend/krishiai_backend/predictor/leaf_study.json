@@ -1,0 +1,22 @@
+{
+  "model": "wambugu71/crop_leaf_diseases_vit_onnx@72c3499e00355c651b534bd5eb8b90f35f015da4",
+  "sha256": "c5df9fe03f134b01112aea2cbb2bcb5db8cd61261ca259cbfc62fda5374444a5",
+  "matrix": {
+    "Gray Leaf Spot": {
+      "Gray Leaf Spot": 103
+    },
+    "Common Rust": {
+      "Common Rust": 239
+    },
+    "Northern Leaf Blight": {
+      "Gray Leaf Spot": 194,
+      "Common Rust": 3
+    },
+    "Healthy": {
+      "Healthy": 232
+    }
+  },
+  "unsupported": "Northern Leaf Blight",
+  "source": "https://huggingface.co/datasets/GVJahnavi/Plant_village_subset/tree/243d37baa0780d93a8305d64f382bc1d41dffe92",
+  "limitations": "Possible training overlap. Maize only. Controlled images, no field validation."
+}
