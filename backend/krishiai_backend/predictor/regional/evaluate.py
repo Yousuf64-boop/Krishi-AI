@@ -82,9 +82,20 @@ def evaluate(frame, splits, group=None, *, history=False):
     return result
 
 
+def protocols(frame):
+    """Shared outer partitions for the fixed ensemble and the bandit comparison."""
+    year = frame.crop_year.to_numpy()
+    return [
+        ("history", [(np.flatnonzero(year <= 2011), np.flatnonzero(year >= 2012))], None),
+        ("district", grouped(frame), "district_key"),
+        ("year", [(np.flatnonzero(year <= 2011), np.flatnonzero(year >= 2012))], None),
+        ("state", grouped(frame, "state"), "state"),
+        ("random", list(KFold(5, shuffle=True, random_state=SEED).split(frame)), None),
+    ]
+
+
 def main():
     frame = load()
-    year = frame.crop_year.to_numpy()
     manifest = json.loads((HERE / "manifest.json").read_text())
     results = {
         "sha256": manifest["csv_sha256"],
@@ -94,14 +105,7 @@ def main():
         "weights": [2, 1],
         "studies": {},
     }
-    tests = [
-        ("history", [(np.flatnonzero(year <= 2011), np.flatnonzero(year >= 2012))], None),
-        ("district", grouped(frame), "district_key"),
-        ("year", [(np.flatnonzero(year <= 2011), np.flatnonzero(year >= 2012))], None),
-        ("state", grouped(frame, "state"), "state"),
-        ("random", list(KFold(5, shuffle=True, random_state=SEED).split(frame)), None),
-    ]
-    for name, splits, group in tests:
+    for name, splits, group in protocols(frame):
         result = evaluate(frame, splits, group, history=name == "history")
         print(name, result["n"], result["scores"], flush=True)
         results["studies"][name] = result

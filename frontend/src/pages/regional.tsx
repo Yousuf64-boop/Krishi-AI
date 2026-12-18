@@ -1,8 +1,9 @@
+import { PolicyPick, PolicyEvidence, type Experiment } from "@/components/dashboard/bandit";
 import {AnalysisResults, FarmInputs, type Ranking} from "@/components/dashboard/analysis";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Sprout } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { PanelCard } from "@/components/dashboard/primitives";
 import { Button } from "@/components/ui/button";
 import { api, API_BASE_URL } from "@/services/api";
@@ -13,7 +14,7 @@ type Options = {locations:Place[]; ranges:Record<string,[number,number]>; manife
 type Profile = {features:Record<string,number>; history:{year:number; crop:string}[]};
 type Score = {accuracy:number; macro_f1:number; correct:number};
 type Test = {vote_top3_correct:number; without_history?:number; scores:Record<string,Score>; n:number; per_crop?:Record<string, Record<string,number>>};
-export type RegionalStudy = {manifest:Manifest; validation:{trees:number; neighbours:number; studies:Record<string,Test>}};
+export type RegionalStudy = {manifest:Manifest; bandit?:Experiment|null; validation:{trees:number; neighbours:number; studies:Record<string,Test>}};
 
 const fields = [
   ["rainfall_mm","Seasonal rainfall (mm)"],["temp_mean_c","Mean temperature (°C)"],
@@ -97,6 +98,7 @@ function Scenario({place,season,options}:{place:Place; season:string; options:Op
           <p className="text-xs text-muted-foreground">Random Forest {x.forest}% · KNN {x.knn}%</p>
         </div>)}
         <div className="border-t pt-3 text-xs">The score averages two parts Random Forest ({r.inputs.trees} trees) and one part KNN ({r.inputs.neighbours} neighbours). It describes the model’s preference for an area leader, not the chance of a successful harvest.</div>
+        <PolicyPick decision={r.inputs.bandit} ranking={r.ranking}/>
         <Button variant="outline" size="sm" onClick={()=>run.reset()}>View recorded crops</Button>
       </div> : <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{history.slice().reverse().map(x=>
         <div className="rounded-lg bg-muted/60 px-3 py-2 text-sm" key={x.year}>
@@ -138,9 +140,12 @@ export function RegionalPanel(){
 
 export function RegionalEvidence({data}:{data:RegionalStudy}){
   const tests=data.validation.studies;
-  const [split,select]=useState("district");
+  const [search]=useSearchParams();
+  const [split,select]=useState(search.get("study")==="history"?"history":"district");
   const [crop,setCrop]=useState("Rice");
   const test=tests[split];
+  const trial=data.bandit?.studies[split];
+  const scores=trial?{...test.scores,"LinUCB (RL)":trial}:test.scores;
   const recalls=tests.district.per_crop!;
   const selected=recalls[crop];
   return <PanelCard title="Regional crop model" subtitle="The target is the largest reported planted area in a district, season and year.">
@@ -162,7 +167,7 @@ export function RegionalEvidence({data}:{data:RegionalStudy}){
       split==="year"?"Geographic model trained through 2011 and tested on 2012–2014 with observed weather.":
       split==="random"?"The same districts can appear in both sets, making this test easier.": "Five folds keep each "+(split==="state"?"state or territory":"district")+" entirely in training or testing within each fold."}</p>
     <div className="my-4 divide-y text-sm sm:hidden">
-      {Object.entries(test.scores).map(([name,score])=>
+      {Object.entries(scores).map(([name,score])=>
         <div key={name} className={"p-2 tabular-nums "+(name===vote?"bg-primary/10":"")}>
           <div className="flex justify-between gap-2 font-semibold"><span>{name}</span><span>{pct(score.accuracy)}</span></div>
           <p className="mt-1 text-xs text-muted-foreground">{number(score.correct)} / {number(test.n)} correct · Macro F1 {pct(score.macro_f1)}</p>
@@ -170,11 +175,12 @@ export function RegionalEvidence({data}:{data:RegionalStudy}){
     </div>
     <div className="my-3 hidden overflow-auto sm:block"><table className="w-full whitespace-nowrap text-right text-sm tabular-nums">
       <thead><tr>{["Model","Correct / tested","Accuracy","Macro F1"].map((t,i)=><th key={t} className={"p-2 "+(!i?"text-left":"")}>{t}</th>)}</tr></thead>
-      <tbody>{Object.entries(test.scores).map(([name,r])=><tr className={"border-t "+(name===vote?"bg-primary/10":"")} key={name}>
+      <tbody>{Object.entries(scores).map(([name,r])=><tr className={"border-t "+(name===vote?"bg-primary/10":"")} key={name}>
         <td className="p-2 text-left">{name}</td><td className="p-2">{number(r.correct)} / {number(test.n)}</td><td className="p-2">{pct(r.accuracy)}</td><td className="p-2">{pct(r.macro_f1)}</td>
       </tr>)}</tbody>
     </table></div>
-    <p className="text-sm">The actual area leader was among the first three ranked crops in {pct(test.vote_top3_correct/test.n)} of cases. Accuracy above counts only first choices. Macro F1 gives every tested crop equal weight.</p>
+    {trial && <PolicyEvidence trial={trial} vote={test.scores[vote]} seed={data.bandit!.seed}/>}
+    <p className="text-sm">The actual area leader was among the soft vote’s first three ranked crops in {pct(test.vote_top3_correct/test.n)} of cases. Accuracy above counts only first choices. Macro F1 gives every tested crop equal weight.</p>
     {split==="district"&&<>
     <p className="mt-3 text-sm">In the district test, {Object.values(recalls).filter(x=>x[vote]===0).length} of {Object.keys(recalls).length} crops had zero recall with soft voting. Check individual crops below.</p>
     <div className="mt-4 flex flex-wrap items-center gap-4 border-t pt-3 text-sm">

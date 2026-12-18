@@ -104,6 +104,26 @@ class RegionalTests(TestCase):
                 self.assertAlmostEqual(score["accuracy"], score["correct"] / study["n"], places=5)
         self.assertEqual(validation["studies"]["history"]["without_history"], 125)
 
+    def test_bandit_alternative_and_private_lookup(self):
+        # Bihar, Saran and Nadia share a fold. The former has different picks.
+        response = self.send({"district": "10_219", "season": "Kharif"}).json()
+        decision = response["inputs"]["bandit"]
+        self.assertEqual(response["ranking"][0]["name"], "Maize")
+        self.assertEqual(decision["crop"], "Arhar/Tur")
+        self.assertEqual(decision["original_rank"], 2)
+        self.assertEqual(decision["candidates"], len(response["ranking"]))
+        self.assertEqual(decision["original_rank"], 1 + np.argmax(decision["values"]))
+        self.assertEqual(decision, Recommendation.objects.get().inputs["bandit"])
+        url = "/api/v1/assistant"
+        body = {"question": "What did LinUCB choose?"}
+        reply = self.client.post(url, body, content_type="application/json").json()
+        self.assertIn("Arhar/Tur", reply["answer"])
+        other = get_user_model().objects.create_user(username="other-bandit")
+        self.client.force_login(other)
+        self.assertNotIn(
+            "Arhar/Tur", self.client.post(url, body, content_type="application/json").json()["answer"]
+        )
+
     def test_history_scenario_and_saved_reports(self):
         from predictor.regional.history import forecast_data
         from predictor.regional.models import HISTORY_VERSION
@@ -113,6 +133,8 @@ class RegionalTests(TestCase):
         saved = Recommendation.objects.get()
         self.assertEqual(saved.model_version, HISTORY_VERSION)
         self.assertIsNone(r["inputs"]["fold"])
+        self.assertEqual(r["inputs"]["bandit"]["policy"], "history")
+        self.assertIn(r["inputs"]["bandit"]["crop"], [row["name"] for row in r["ranking"]])
         self.assertEqual(r["inputs"]["train_count"], 34344)
         self.assertEqual(r["inputs"]["last_leader"], {"year": 2014, "crop": "Jute"})
         (forest, knn), _, _ = api.fold_model(None)

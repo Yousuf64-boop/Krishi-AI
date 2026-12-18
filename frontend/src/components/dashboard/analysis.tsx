@@ -1,3 +1,4 @@
+import type { Decision } from "./bandit";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
@@ -32,6 +33,7 @@ export type Ranking = {
   id: number;
   inputs: {
     train_count: number;
+    bandit?: Decision | null;
     district: string;
     season: string;
     trees: number;

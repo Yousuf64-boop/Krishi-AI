@@ -23,6 +23,15 @@ Choose **With crop history** to compare the two ranking methods. Each combines 3
 In **Model evidence**, explain that 81.07% is the random-row accuracy. Unseen districts give 70.95% accuracy and 27.32% macro F1, up from 68.30% accuracy in the prior version. The history-assisted test reached 84.00% for 2012–2014 using records through 2011. Repeating the last leader reached 84.88%, showing the persistence of regional planting patterns. These results concern planted area. Farm suitability and yield need separate validation. See [sources and split definitions](REGIONAL-DATA.md).
 
 
+## Demonstrate reinforcement learning
+
+1. Choose **Geographic comparison** with the default inputs and click **Rank crops**. For West Bengal → Nadia → Kharif the vote and LinUCB both choose Jute.
+2. Change to **Bihar → Saran → Kharif** and rank again. Open **View policy scores**. The vote ranks Maize first. LinUCB chooses Arhar/Tur, second in the original ranking.
+3. Click **Compare validation results**. On unseen districts, LinUCB corrected 412 errors and introduced 448. Its 70.84% accuracy fell just below the vote's 70.95%, so the vote remains the default.
+4. Explain what the reward means. During training the agent chooses one crop and earns one point for matching the historical planted-area leader. The archive supplies no farmer feedback or evidence of how this decision affects future harvests.
+
+[Training procedure, GitHub dataset source and all five comparisons](REINFORCEMENT-LEARNING.md)
+
 ## Other demonstration options
 
 1. **Model evidence** — click Random Forest, then Soft vote. On the random test the vote got one additional case right. Across five folds Random Forest led. On the wettest examples Extra Trees led. Show the error pairs and the shuffled-label check. Explain why the choice of test matters.

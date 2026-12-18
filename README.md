@@ -115,6 +115,19 @@ The geographic time test uses observed weather. The history test freezes all its
 
 [Data preparation and sources](REGIONAL-DATA.md) · [Validation results by crop](backend/krishiai_backend/predictor/regional/validation.json) · [Feature list and checksums](backend/krishiai_backend/predictor/regional/manifest.json)
 
+### Reinforcement learning
+
+The regional dashboard also shows an experimental **LinUCB contextual bandit**. It learns to choose from the top five crops using simulated feedback. It receives one point when its choice matches the crop with the largest recorded planted area. The app uses fixed weights and collects no training feedback from farmers.
+
+| Evaluation | RF + KNN soft vote | LinUCB on the shortlist |
+| --- | ---: | ---: |
+| Unseen districts | 70.95% | 70.84% |
+| 2012–2014 with crop history | 84.00% | 83.84% |
+
+The vote remains the default because it scored higher on all five tests. Try **Bihar → Saran → Kharif → Rank crops** with the default geographic settings to see a disagreement. Open **Model evidence** for correct counts, macro F1 and the effect of changing the training order.
+
+[Experiment, dataset and reproduction steps](REINFORCEMENT-LEARNING.md) · [Learned policy](backend/krishiai_backend/predictor/regional/bandit.py) · [All five results](backend/krishiai_backend/predictor/regional/bandit.json)
+
 ### NPK benchmark
 
 The **NPK benchmark** tab keeps the earlier 2,200-row, 22-crop experiment available. Its seven inputs are nitrogen, phosphorus, potassium, pH, temperature, rainfall and humidity. The 300-tree Random Forest correctly classified 437 of 440 held-out examples (99.32%).
@@ -332,6 +345,7 @@ From the repository root, run the following commands to recompute the model repo
 ```bash
 cd backend/krishiai_backend/predictor
 python -m regional.evaluate
+python -m regional.bandit_eval
 python benchmark_models.py
 ```
 

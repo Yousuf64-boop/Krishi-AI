@@ -14,6 +14,7 @@ from threadpoolctl import threadpool_limits
 from ..farm_analysis import collect, resolve_context
 from ..models import Recommendation
 from ..workspace import authenticated, body, error
+from . import bandit
 from .data import FEATURES, HERE, SEASONS, TABLE, centres, load
 from .explain import explain
 from .history import training_data, with_leader
@@ -37,7 +38,13 @@ LOCK = Lock()
 
 
 def evidence():
+    experiment = bandit.artifact()
     return {
+        "bandit": (
+            {"version": bandit.VERSION, "seed": SEED, "studies": experiment["studies"]}
+            if experiment
+            else None
+        ),
         "manifest": json.loads((HERE / "manifest.json").read_text()),
         "validation": json.loads((HERE / "validation.json").read_text()),
     }
@@ -160,7 +167,8 @@ def rank(request):
         context = resolve_context(request.user, key, query["analysis"]) if "analysis" in query else None
     except ValueError as exc:
         return error(str(exc))
-    fold = None if history else archive()[2][key]
+    frame, folds, mapping = archive()
+    fold = None if history else mapping[key]
     previous = rows.loc[rows.crop_year.idxmax()] if history else None
     row = rows.iloc[:1].copy()
     for col, val in features.items():
@@ -172,8 +180,12 @@ def rank(request):
         scenario = (
             with_leader(row, [previous.dominant_crop], labels) if history else geographic_matrix(row)
         )
-        results = {name: probs[0] for name, probs in scores(estimators, scenario).items()}
-        order = np.argsort(-results[VOTE], kind="stable")[:5]
+        predictions = scores(estimators, scenario)
+        # The history policy is frozen at 2011 even for post-archive scenarios.
+        policy_rows = frame.index[frame.crop_year <= 2011] if history else folds[fold][0]
+        comparison = bandit.compare(predictions, labels, season, fold, policy_rows)
+        results = {name: probs[0] for name, probs in predictions.items()}
+        order = np.argsort(-results[VOTE], kind="stable")[: bandit.LIMIT]
         order = order[results[VOTE][order] > 0]
         explanations = explain(estimators, scenario[0], reference, order, history=history)
     ranking = [
@@ -198,6 +210,7 @@ def rank(request):
         mode=mode,
         trees=TREES,
         neighbours=NEIGHBOURS,
+        bandit=comparison,
         train_count=train_count,
         fold=None if history else fold + 1,
     )

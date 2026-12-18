@@ -30,6 +30,18 @@ def lookup(request, question):
     if any(w in q for w in ("task", "to-do", "due", "কাজ", "कार्य")):
         tasks = FarmTask.objects.filter(farm__owner=request.user, done=False).order_by("due", "pk")[:5]
         return ("\n".join(f"{t.due} · {t.title}" for t in tasks) or "No pending tasks.", "Your next five tasks")
+    if re.search(r"\b(rl|linucb|bandit|reinforcement learning)\b", q):
+        record = Recommendation.objects.filter(
+            owner=request.user, model_version__in=REGIONAL_VERSIONS
+        ).order_by("-pk").first()
+        decision = record.inputs.get("bandit") if record else None
+        if not decision:
+            return ("Run a new regional ranking to compare LinUCB with the soft vote.", "Regional model history")
+        return (f"{record.inputs['district']}, {record.inputs['season']}. The soft vote ranked "
+                f"{record.results[0]['name']} first. LinUCB chose {decision['crop']} "
+                f"(rank {decision['original_rank']} of {decision['candidates']}). "
+                "It learned from matching historical planted-area leaders. It cannot predict profit.",
+                "Regional model history")
     if any(w in q for w in ("why that crop", "why this crop", "why did", "explain my", "why was", "compare my")):
         record = Recommendation.objects.filter(owner=request.user).order_by("-pk").first()
         if not record or not record.results:

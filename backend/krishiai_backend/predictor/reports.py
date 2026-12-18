@@ -113,7 +113,10 @@ def render(row):
         MUTED,
     )
     top = row.results[0]
-    label(38, 463, "Why " + top["name"] + " ranked first", 15, True)
+    if decision := data.get("bandit"):
+        label(38, 445, f"Experimental RL (LinUCB) chose {decision['crop']}   /   "
+              f"Soft vote rank {decision['original_rank']} of {decision['candidates']}", 10, True, GREEN)
+    label(38, 468, "Why the soft vote ranked " + top["name"] + " first", 14, True)
     explanation = top["shap"]
     label(
         38,

@@ -3,6 +3,7 @@ import { api } from "./api";
 export const quickQuestions = [
   "My latest recommendation",
   "Why that crop?",
+  "What did LinUCB choose?",
   "My last NDVI",
   "My leaf scan",
   "My pending tasks",

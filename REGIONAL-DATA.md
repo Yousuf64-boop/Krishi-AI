@@ -76,12 +76,13 @@ Each geographic cross-validation run pools five folds. The two time tests use th
 
 The prior 80-tree version scored 68.30% on the same district folds. Raising the tree count alone gave 68.39% (23,489 correct). Adding public centroid coordinates and keeping degrees unscaled in KNN raised that to 70.95% (24,366 correct). We compared spatial variants on these same folds, so the improvement is exploratory. Revalidate with independent locations and more recent seasons before field use. The separate NPK experiment has different inputs and labels.
 
-From the repository root, use a Python environment with the backend requirements installed. These commands regenerate the supplied snapshots. The first downloads the public sources and verifies their hashes. Neither is needed to launch the app.
+From the repository root, use a Python environment with the backend requirements installed. These commands regenerate the supplied snapshots. The first downloads the public sources and verifies their hashes. The second evaluates the classifiers. The third trains and evaluates the [LinUCB contextual bandit](REINFORCEMENT-LEARNING.md) using the same outer partitions. The app can launch with the bundled files.
 
 ```sh
 cd backend/krishiai_backend/predictor
 python -m regional.data
 python -m regional.evaluate
+python -m regional.bandit_eval
 ```
 
 For offline preparation, supply the source files with `--joined` and `--crops`. The packaged CSV works offline. The application checks its uncompressed SHA-256 before fitting.
